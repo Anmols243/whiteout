@@ -6,20 +6,33 @@ An airport-bound traveller can revisit one question. Would I have left earlier t
 
 ## Project status
 
-The [final winter scorecard](reports/scorecard.md) covers 1,424 eligible issue hours. The gate remains **AMBIGUOUS**. The Cedar replay is available privately for retrospective research. Hosting is pending.
+The 2025–26 holdout showed **35.26% Brier skill** against calibrated persistence on 1,333 paired probability scores (95% interval 18.90% to 46.48%). Brier skill measures the reduction in mean squared probability error. The detection gate remains **AMBIGUOUS**. [Final winter scorecard](reports/scorecard.md)
 
 - [Project documentation index](docs/PROJECT_DOCUMENTATION_INDEX.md)
 - [Current system design](docs/architecture/RFC-001-system-design.md)
 - [Data and baseline reproduction notes](docs/data.md) · archive settings, pairing rules and prior counts.
 
+## Build and preview
+
+Run from a clean checkout of the Phase 6 release candidate with Python 3.12. The build uses the Python standard library and includes a pinned Cedar WASM runtime. It uses the committed scene extracts and saved model decisions.
+
+```powershell
+python release/build.py local/whiteout-release.zip
+python release/build.py local/whiteout-release.zip --verify
+python -m zipfile -e local/whiteout-release.zip local/public-preview
+python -m http.server 8040 --bind 127.0.0.1 --directory local/public-preview
+```
+
+Open [the local preview](http://127.0.0.1:8040/). Start with the winter night, commit the forecast, and reveal the exact two-hour observation. Try the missing-history refusal, seeded day and worst issued miss. The replay uses four selected scenes. Full-winter scrubbing and the source archive stay in the private research workspace. [Release asset register](docs/ops/RELEASE_ASSETS.md)
+
 ## AWS integration
 
-Cedar WASM authorises model release against frozen validation evidence and checks each forecast in the browser before display. A denial, evaluator failure or missing required observation withholds the forecast. AWS Amplify Hosting is the planned host, with GitHub Pages as the fallback. [Cedar](https://docs.cedarpolicy.com/auth/authorization.html) · [Amplify Hosting](https://docs.aws.amazon.com/amplify/latest/userguide/manual-deploys.html)
+Cedar WASM authorises model release against frozen validation evidence and checks each forecast in the browser before display. A denial, evaluator failure or missing required observation withholds the forecast in the interface. Visitors can inspect all hosted assets. AWS Amplify Hosting is the planned host, with GitHub Pages as the fallback. [Cedar](https://docs.cedarpolicy.com/auth/authorization.html) · [Amplify Hosting](https://docs.aws.amazon.com/amplify/latest/userguide/manual-deploys.html)
 
 ## Evaluation
 
-The reference is **persistence**. It predicts below 500 m at the target hour whenever the issue-hour visibility is already below 500 m. It caught 82 of 126 low targets on the frozen cohort. Whiteout caught 84, counting 17 withheld positives as misses. The 95% interval for the recall difference spans zero. The [population reconciliation](reports/scorecard.md#population-reconciliation) explains why the earlier exploratory reference included 50 more pairs.
+The alert reference is **persistence**. It predicts below 500 m at the target hour whenever the issue-hour visibility is already below 500 m. The paired recall difference was +1.59 percentage points (95% interval −13.34 to +13.68). Whiteout caught 10 of 22 evaluable onsets (95% recall interval 23.81% to 66.67%), with 10 correct among 40 onset-subset alerts (95% precision interval 12.49% to 41.67%). Seventeen withheld positives count as misses. [Final winter scorecard](reports/scorecard.md)
 
-The [evaluation protocol](docs/planning/EVALUATION_GATE.md) sets the alert budget on earlier winters and compares recall, missed onsets and false alerts on later dates. It measures probability skill against calibrated persistence and reports uncertainty and hourly abstention. The December example was selected during exploration. If the comparison is inconclusive, the replay still shows individual forecasts and abstentions under the same Cedar checks. It makes no claim of better detection.
+The evaluation fixed the cutoff on earlier winters. Full-cohort false-alert hours were 40 for Whiteout and 45 for persistence. On hours with a finite Whiteout score they were 40 and 37. The replay includes the December example selected during exploration and a recorded miss. [Evaluation protocol](docs/planning/EVALUATION_GATE.md)
 
-Archive research and documentation were prepared with OpenAI Codex.
+OpenAI Codex assisted with archive research, implementation, tests and documentation.

@@ -1,6 +1,6 @@
 # Whiteout · Final winter scorecard
 
-**Historical replay · No operational use.** The [preregistered gate](../docs/planning/EVALUATION_GATE.md) remains **AMBIGUOUS**. The paired difference in full recall was 1.59 percentage points, with a 95% interval of -13.34 to 13.68 points. The interval spans zero. These data do not establish a detection advantage.
+**Historical replay · No operational use.** The probability forecasts had **35.26% Brier skill** against calibrated persistence on 1,333 paired scores (95% interval 18.90% to 46.48%). The paired difference in full recall was 1.59 percentage points (95% interval −13.34 to +13.68). The [preregistered gate](../docs/planning/EVALUATION_GATE.md) remains **AMBIGUOUS**.
 
 At Delhi IGI (VIDP), the target was reported prevailing visibility strictly below 500 m exactly two hours after an eligible issue. The [frozen model](../docs/planning/FROZEN_CANDIDATE.md) used a 349 permille cutoff and withheld scores within 10 permille inclusive. Neither the operating point nor the policy changed after opening the winter.
 
@@ -21,7 +21,7 @@ At Delhi IGI (VIDP), the target was reported prevailing visibility strictly belo
 | Calibrated persistence loss on the same scores | 0.0482 | 0.0317 to 0.0667 |
 | Brier skill | 0.3526 | 0.1890 to 0.4648 |
 
-The 40 false-alert hours formed 23 contiguous runs over 62 observed UTC days (0.645 hours per day). The frozen threshold left five hours of the full-cohort persistence budget unused. On the **1,333 paired finite scores**, 110 targets were low. Whiteout recorded 84 hits and 40 false hours. Persistence recorded 70 hits and 37 false hours. Pairing excludes 91 missing scores and changes the comparison.
+Whiteout recorded 23 contiguous false-alert runs over 62 observed UTC days (0.645 false-alert hours per day). On the **1,333 paired finite scores**, 110 targets were low. Whiteout recorded 84 hits and 40 false-alert hours. Persistence recorded 70 hits and 37 false-alert hours. The full-cohort counts were 40 and 45 respectively. Pairing excludes 91 missing scores and changes the comparison.
 
 Whiteout missed 42 positive targets, including 17 withheld positives counted once. Among 82 positive targets already below the threshold at issue, there were 65 hits and 13 abstentions. Among 44 positive targets at or above the threshold at issue, there were 19 hits and four abstentions. Onset analysis uses a valid intermediate reading of at least 500 m. The intermediate observation enters retrospective accounting only. Persistence caught 3 of 22 onsets with 3 correct alerts out of 25.
 

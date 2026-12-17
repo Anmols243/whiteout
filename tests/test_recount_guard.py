@@ -1,5 +1,6 @@
 """Exercise the recount command with disposable inputs and a fake reporter."""
 import json
+from subprocess import CompletedProcess
 
 import pytest
 
@@ -44,6 +45,35 @@ def test_failed_report_discards_partial_writes(saved, monkeypatch):
     assert final.FINAL == saved
     assert (saved / "replay/manifest.json").read_bytes() == b"saved"
     assert (saved / "scorecard.json").read_bytes() == b"scorecard.json"
+
+
+def test_checkout_endings_only(tmp_path, monkeypatch):
+    name = "whiteout/example.py"
+    source = tmp_path / name
+    source.parent.mkdir()
+    source.write_bytes(b"first\r\nsecond\r\n")
+    frozen = b"first\r\nsecond\n"
+    files = {name: sha256(frozen)}
+    monkeypatch.setattr(protocol, "ROOT", tmp_path)
+    monkeypatch.setattr(
+        recount, "run", lambda *args, **kwargs: CompletedProcess(args, 0, stdout=b"first\nsecond\n")
+    )
+    recount.check_sources({"commit": "sealed", "files": files}, files)
+    source.write_bytes(b"first\r\nchanged\r\n")
+    with pytest.raises(ValueError, match="Frozen source content differs"):
+        recount.check_sources({"commit": "sealed", "files": files}, files)
+
+
+def test_binary_hash_never_uses_checkout_fallback(tmp_path, monkeypatch):
+    name = "local/cedar.wasm"
+    source = tmp_path / name
+    source.parent.mkdir()
+    source.write_bytes(b"changed")
+    files = {name: sha256(b"frozen")}
+    monkeypatch.setattr(protocol, "ROOT", tmp_path)
+    monkeypatch.setattr(recount, "run", lambda *args, **kwargs: pytest.fail("Unexpected Git fallback"))
+    with pytest.raises(ValueError, match="Frozen source hash differs"):
+        recount.check_sources({"commit": "sealed", "files": files}, files)
 
 
 @pytest.mark.parametrize("name", ["protocol", "freeze", "model"])

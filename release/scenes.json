@@ -1,0 +1,25 @@
+{
+  "hero": {
+    "issue": "2025-12-28T18:00:00Z",
+    "history_metres": [1200, 800, 650, 600],
+    "actual_metres": 250,
+    "released": {"probability": 0.6003651210885771, "alert": 1, "spread": 1, "wind": 3}
+  },
+  "random": {
+    "issue": "2026-01-19T18:00:00Z",
+    "history_metres": [2500, 2200, 2200, 2200],
+    "actual_metres": 1800,
+    "released": {"probability": 0.000016324867335539024, "alert": 0, "spread": 3, "wind": 0}
+  },
+  "worst": {
+    "issue": "2026-01-07T17:00:00Z",
+    "history_metres": [2000, 2200, 2000, 1900],
+    "actual_metres": 100,
+    "released": {"probability": 0.00021377273423353274, "alert": 0, "spread": 1, "wind": 3}
+  },
+  "abstention": {
+    "issue": "2025-12-01T00:00:00Z",
+    "history_metres": [null, 2100],
+    "actual_metres": 1600
+  }
+}

@@ -1,0 +1,6 @@
+# These files must retain the frozen or upstream SHA-256.
+frozen/*.json -text
+vendor/cedar_wasm.js -text
+vendor/cedar_wasm_bg.wasm -text
+vendor/Apache-2.0.txt -text
+vendor/CEDAR-NOTICE.txt -text

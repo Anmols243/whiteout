@@ -11,6 +11,7 @@ The final winter evaluation and Cedar replay are available locally. The gate rem
 | [Evaluation preregistration](planning/EVALUATION_GATE.md) | Approved split fallback, minimal Cedar probe, decision rules and replay behaviour |
 | [Frozen candidate](planning/FROZEN_CANDIDATE.md) | Calibration, browser parity and artifact hashes |
 | [Final winter scorecard](../reports/scorecard.md) | Counts, uncertainty, calibration, hourly coverage, policy decisions and reconciliation |
+| [Release asset register](ops/RELEASE_ASSETS.md) | Candidate contents, redistribution basis and private exclusions |
 | [Historical replay](planning/REPLAY.md) and [product context](../PRODUCT.md) | Private preview, controls, evidence and release boundaries |
 | [Roadmap](planning/ROADMAP.md) | Phases, hour budget and cuts |
 | [Test plan](planning/TEST_PLAN.md) | Planned verification |

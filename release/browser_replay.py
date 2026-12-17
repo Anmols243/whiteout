@@ -1,0 +1,165 @@
+"""Use the pinned Playwright dependency to test the packaged app over HTTP."""
+
+import zipfile
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+from urllib.parse import urlsplit
+
+import pytest
+from playwright.sync_api import expect, sync_playwright
+
+from release.build import ALLOWLIST, build
+from whiteout.export import _browser_path
+
+
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, _format, *_args):
+        pass
+
+
+@pytest.fixture(scope="module")
+def preview(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("public-release")
+    bundle_file = folder / "whiteout.zip"
+    build(bundle_file)
+    with zipfile.ZipFile(bundle_file) as bundle:
+        for mount in (folder / "site", folder / "site" / "whiteout"):
+            bundle.extractall(mount)
+    handler = partial(QuietHandler, directory=folder / "site")
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            yield f"http://127.0.0.1:{server.server_port}"
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+@pytest.fixture(scope="module")
+def browser():
+    with sync_playwright() as driver:
+        engine = driver.chromium.launch(executable_path=_browser_path())
+        yield engine
+        engine.close()
+
+
+@pytest.mark.parametrize("mount", ["/", "/whiteout/"])
+@pytest.mark.parametrize("width", [1366, 375])
+def test_packaged_replay(browser, preview, mount, width, tmp_path):
+    page = browser.new_page(
+        viewport={"width": width, "height": 860},
+        timezone_id="America/Chicago",
+        is_mobile=width == 375,
+        has_touch=width == 375,
+    )
+    paths, errors = [], []
+    page.on("request", lambda request: paths.append(request.url))
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("response", lambda response: errors.append(f"HTTP {response.status} {response.url}") if not response.ok else None)
+    page.goto(preview + mount)
+
+    def truth_requests():
+        return [url for url in paths if "/truth/" in url]
+
+    def screenshot(name):
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.evaluate("window.scrollTo(0, 0)")
+        page.screenshot(path=tmp_path / f"{name}.png", full_page=True, animations="disabled")
+
+    def check_hidden():
+        expect(page.locator("#action")).to_have_text("Commit forecast")
+        expect(page.locator("#stage")).to_have_text("Future hidden")
+        expect(page.locator("#actual")).to_be_empty()
+        expect(page.locator("#receipt")).to_be_hidden()
+
+    def commit(verdict, decision):
+        seen = truth_requests()
+        page.locator("#action").press("Enter")
+        expect(page.locator("#action")).to_have_text("Reveal actual")
+        expect(page.locator("#verdict")).to_have_text(verdict)
+        expect(page.locator("#policy")).to_contain_text("Cedar WASM")
+        expect(page.locator("#policy")).to_contain_text("ReleaseModel · Allow · ValidatedRelease")
+        expect(page.locator("#policy")).to_contain_text(decision)
+        assert truth_requests() == seen
+
+    def reveal(value, filename):
+        seen = truth_requests()
+        page.locator("#action").press("Enter")
+        expect(page.locator("#stage")).to_have_text("Actual revealed")
+        expect(page.locator("#actual")).to_contain_text(value)
+        assert truth_requests() == [*seen, preview + mount + "truth/" + filename]
+
+    check_hidden()
+    expect(page.locator("#reading")).to_have_text("600 m")
+    expect(page.locator("#target")).to_have_text("29 Dec 2025, 01:30 IST")
+    expect(page.locator("#plot")).to_have_accessible_name("Visibility history in metres")
+    assert not truth_requests()
+    page.keyboard.press("Tab")
+    expect(page.locator("#hero")).to_be_focused()
+    screenshot("featured-hidden")
+
+    commit("60.0% risk", "ShowForecast · Allow · EligibleIssue")
+    expect(page.locator("#reason")).to_have_text("Low visibility alert at the fixed cutoff.")
+    expect(page.locator("#policy")).to_contain_text("159")
+    expect(page.locator("#target")).to_have_text("29 Dec 2025, 01:30 IST")
+    screenshot("featured-commit")
+    page.locator("#sandbox summary").press("Enter")
+    expect(page.locator("#minimum")).to_have_value("160")
+    page.locator("#apply").press("Enter")
+    expect(page.locator("#sandbox-result")).to_have_text("ShowForecast · Deny · SandboxSupport")
+    expect(page.locator("#verdict")).to_have_text("60.0% risk")
+    expect(page.locator("#policy")).to_contain_text("ShowForecast · Allow · EligibleIssue")
+    assert not truth_requests()
+    reveal("250 m · Below 500 m", "2025122818.json")
+    screenshot("sandbox-and-reveal")
+
+    page.locator("#abstention").press("Enter")
+    check_hidden()
+    expect(page.locator("#description")).to_contain_text("Missing")
+    commit("Withheld", "ShowForecast · Deny · MissingObservation")
+    expect(page.locator("#stage")).to_have_text("Abstention committed")
+    expect(page.locator("#sandbox")).to_be_hidden()
+    assert "%" not in page.locator("#instrument").inner_text()
+    screenshot("abstention")
+    reveal("1,600 m · At or above 500 m", "2025120100.json")
+
+    page.locator("#worst").press("Enter")
+    check_hidden()
+    expect(page.locator("#context")).not_to_contain_text("miss")
+    commit("<0.1% risk", "ShowForecast · Allow · EligibleIssue")
+    expect(page.locator("#reason")).to_have_text("No low visibility alert at the fixed cutoff.")
+    expect(page.locator("#context")).not_to_contain_text("miss")
+    reveal("100 m · Below 500 m", "2026010717.json")
+    expect(page.locator("#context")).to_contain_text("Worst issued miss")
+    page.locator("#reset").press("Enter")
+    check_hidden()
+    expect(page.locator("#context")).not_to_contain_text("miss")
+
+    page.locator("#random").press("Enter")
+    check_hidden()
+    expect(page.locator("#issued")).to_have_text("19 Jan 2026, 23:30 IST")
+    commit("<0.1% risk", "ShowForecast · Allow · EligibleIssue")
+    reveal("1,800 m · At or above 500 m", "2026011918.json")
+    page.get_by_role("link", name="Compare results").press("Enter")
+    results = page.locator("#comparison")
+    for value in (
+        "35.26% Brier skill", "18.90% to 46.48%", "10 of 22", "23.81% to 66.67%", "10 of 40",
+        "12.49% to 41.67%", "Whiteout 40 · Persistence 45", "Whiteout 40 · Persistence 37",
+        "−13.34 to +13.68", "1,333 of 1,424", "released 1,304",
+    ):
+        expect(results).to_contain_text(value)
+    page.get_by_text("Calibration by forecast bin", exact=True).press("Enter")
+    expect(results.get_by_text("0–99 permille", exact=False)).to_be_visible()
+    expect(results.get_by_text("8.47% to 32.43%", exact=False)).to_be_visible()
+    expect(results.get_by_text("51.03% to 75.50%", exact=False)).to_be_visible()
+    screenshot("results")
+    assert preview + mount + "cedar_wasm_bg.wasm" in paths
+    assert all(url.startswith(preview + mount) for url in paths)
+    for url in paths:
+        asset = Path(urlsplit(url).path.removeprefix(mount) or "index.html").as_posix()
+        assert asset in ALLOWLIST
+    assert not errors
+    page.close()

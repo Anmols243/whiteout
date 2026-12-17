@@ -1,0 +1,18 @@
+Cedar WebAssembly component
+
+@cedar-policy/cedar-wasm 4.16.0 (web distribution)
+Upstream project: https://github.com/cedar-policy/cedar
+Registry package: https://www.npmjs.com/package/@cedar-policy/cedar-wasm/v/4.16.0
+Package tarball: https://registry.npmjs.org/@cedar-policy/cedar-wasm/-/cedar-wasm-4.16.0.tgz
+Registry integrity: sha512-YB4WP/ei3EMRKhUjVOj6mzbxm2vp0kf/qr5gp8CebhCvsl5o+HWTNNkJ/KsvrnAmmN2e8oNpQvhK46W5z/vHEg==
+
+Cedar is distributed under the Apache License, Version 2.0. See
+licenses/Cedar-Apache-2.0.txt and licenses/Cedar-NOTICE.txt. The JavaScript and
+WebAssembly files are unmodified copies of the registry package's
+package/web/cedar_wasm.js and package/web/cedar_wasm_bg.wasm.
+
+SHA-256 cedar_wasm.js: 4d19fb4be1637e5dbc340c33928b901831d93450b198fd1b2271c50585e47afb
+SHA-256 cedar_wasm_bg.wasm: 158c806ecb03dc28d9c04fe71a5928302bfef9a1719ac9b5e0d1d011c11cda07
+
+Upstream license: https://raw.githubusercontent.com/cedar-policy/cedar/v4.16.0/LICENSE
+Upstream notice: https://raw.githubusercontent.com/cedar-policy/cedar/v4.16.0/NOTICE

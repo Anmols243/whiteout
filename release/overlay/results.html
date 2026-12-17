@@ -1,0 +1,44 @@
+    <section id="comparison" tabindex="-1" aria-labelledby="results-heading">
+      <h2 id="results-heading">What did the 2025–26 winter show?</h2>
+      <p class="result-lead"><strong>35.26% Brier skill</strong> versus calibrated persistence
+        <span>95% interval 18.90% to 46.48%</span>
+      </p>
+      <p>Brier loss was 0.0312 for Whiteout and 0.0482 for calibrated persistence across 1,333 matched
+        scores. Lower loss means better probability forecasts. A Brier skill of zero means equal loss.</p>
+      <p><strong>Detection evidence was ambiguous.</strong> Full recall was 66.67% (84 of 126 low targets,
+        95% interval 51.40% to 78.26%) for Whiteout and 65.08% (82 of 126, 53.84% to 73.29%) for
+        persistence. The paired difference was +1.59 percentage points (−13.34 to +13.68).
+        The interval includes zero.</p>
+      <div class="result-grid">
+        <section aria-labelledby="onset-heading">
+          <h3 id="onset-heading">Onset detection</h3>
+          <p>Whiteout flagged 10 of 22 onsets (45.45% recall, 95% interval 23.81% to 66.67%).
+            Persistence flagged 3 of 22.</p>
+          <p>10 of 40 Whiteout onset alerts were correct (25.00% precision, 95% interval 12.49% to
+            41.67%). An onset requires reported visibility of at least 500 m at the intervening hour.</p>
+        </section>
+        <section aria-labelledby="budget-heading">
+          <h3 id="budget-heading">False-alert hours</h3>
+          <dl class="budget">
+            <div><dt>All 1,424 eligible pairs</dt><dd>Whiteout 40 · Persistence 45</dd></div>
+            <div><dt>1,333 pairs with finite Whiteout scores</dt><dd>Whiteout 40 · Persistence 37</dd></div>
+          </dl>
+          <p>Persistence repeats the issue-time below-500 m flag. The alert cutoff stayed fixed for both counts.
+            The second count excludes the 91 pairs with missing scores.</p>
+        </section>
+      </div>
+      <p><strong>Coverage.</strong> Whiteout scored 1,333 of 1,424 eligible pairs (93.61%, 95% interval
+        90.84% to 95.92%) and released 1,304 (91.57%, 87.98% to 94.70%). The 17 withheld low targets
+        count as misses in full recall.</p>
+      <details class="calibration">
+        <summary>Calibration by forecast bin</summary>
+        <p>Among the 1,333 finite scores, observed rates of visibility below 500 m were:</p>
+        <ul>
+          <li>0–99 permille · 8/1,128 · 0.71% (95% interval 0.18% to 1.42%).</li>
+          <li>100–299 permille · 14/69 · 20.29% (95% interval 8.47% to 32.43%).</li>
+          <li>300–1,000 permille · 88/136 · 64.71% (95% interval 51.03% to 75.50%).</li>
+        </ul>
+      </details>
+      <p>The descriptive intervals use 2,000 paired UTC issue-day bootstrap draws from this winter.
+        The results use saved decisions from the previously explored December 2025–January 2026 archive.</p>
+    </section>
