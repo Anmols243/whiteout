@@ -8,7 +8,7 @@ Viewers need a reproducible, live replay link. Forecast evaluation remains a loc
 
 ## Decision
 
-Package numeric model parameters, Cedar WASM and cleared replay assets into one static build. Use AWS Amplify Hosting first. Use the same bundle on GitHub Pages if Amplify access, credit or cost terms prevent use. Keep training in Python. Validate the browser model against Python before release.
+Package numeric model parameters, Cedar WASM and cleared replay assets into one static build. Use AWS Amplify Hosting first. Use the same bundle on GitHub Pages if Amplify access, credit or cost terms prevent use. Keep training in Python. Validate the browser model against Python before release. Prefer portable logistic JSON over a tied larger model. AutoGluon remains an optional offline benchmark with explicit forward day splits. Test the hosting path early with a separately authorised empty page, then publish the reviewed build only after verification.
 
 ## Consequences
 

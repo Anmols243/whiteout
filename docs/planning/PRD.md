@@ -1,12 +1,13 @@
 # Whiteout product requirements
 
-A Delhi winter shift coordinator can open a public replay to see the probability that VIDP prevailing visibility will be below 500 m exactly two hours from the selected historical issue time. The viewer can commit a forecast or refusal, reveal the actual and inspect the measured comparison with persistence.
+An airport-bound traveller faces one winter decision at Delhi IGI. Would I have left earlier or kept my planned departure time? The historical replay estimates the chance of VIDP prevailing visibility below 500 m exactly two hours later. It gives no travel, rebooking or flight advice. Keep “Historical replay · No operational use” visible throughout. The viewer can commit a forecast or refusal, reveal the actual and inspect the measured comparison with persistence.
 
 **Goals**
 
 - A runnable web link with browser inference, Cedar decisions and a visible missing-history refusal.
 - Chronological training, calibration, validation and out-of-time evaluation, with persistence and event-level comparison. [Baseline and data notes](../data.md)
-- A 2:35 demo that shows actual Cedar decisions and the actual deployment host. Show AutoGluon only if it ran.
+- One headline number and one visibility trace. Seek any test-winter date, label gaps, and contrast the selected December night with a reproducibly random day and the worst misses. Only publish cleared evidence. No probability on refusal.
+- A 2:35 demo that states the comparison and refusal mechanism in the first 20 seconds, edits a stricter Cedar policy live and shows the actual host. Show AutoGluon only if run. Under the [preregistered gate](EVALUATION_GATE.md), AMBIGUOUS keeps both individual forecast and abstention states available. Withhold detection-advantage claims. A Cedar refusal still hides the probability.
 
 **Scope** covers one station, one weather threshold, one horizon and archived data. Live feeds, maps, accounts, deep learning, LLM explanations and operational or safety use are outside scope.
 
