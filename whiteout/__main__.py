@@ -15,6 +15,8 @@ from .train import freeze_candidate
 def main():
     parser = argparse.ArgumentParser(prog="whiteout")
     subcommands = parser.add_subparsers(dest="command", required=True)
+    for name in ("validate", "acquire", "evaluate", "recount"):
+        subcommands.add_parser(name)
     audit = subcommands.add_parser("audit", help="verify the five development snapshots and aligned comparisons")
     audit.add_argument("--archive-dir", type=Path, default=Path("local/audit/remeasured"))
     audit.add_argument("--phase-one", type=Path, default=Path("local/evidence/phase-1.json"))
@@ -25,6 +27,12 @@ def main():
     train.add_argument("--audit-record", type=Path, default=Path("local/audit/development.json"))
     train.add_argument("--output", type=Path, default=Path("local/models/whiteout-v1"))
     args = parser.parse_args()
+    if args.command in ("validate", "acquire", "evaluate", "recount"):
+        from . import final, protocol
+        commands = {"validate": protocol.validate, "acquire": final.acquire,
+                    "evaluate": final.evaluate, "recount": final.report}
+        commands[args.command]()
+        return 0
 
     if args.command == "train":
         try:

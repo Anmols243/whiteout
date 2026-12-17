@@ -8,6 +8,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <script defer src="model.js"></script>
+  <script defer src="cedar.js"></script>
   <script defer src="replay.js"></script>
   <script defer src="view.js"></script>
 </head>
@@ -30,6 +31,7 @@
       <button id="random" disabled>Random day</button>
       <button id="worst" disabled>Review case</button>
       <button id="abstention" disabled>Abstention</button>
+      <button id="example" hidden disabled>Policy demo</button>
       <a href="#comparison">Compare results</a>
     </nav>
     <div id="instrument">
@@ -62,6 +64,17 @@
             <strong id="actual"></strong>
           </div>
           <button id="action" disabled>Commit forecast</button>
+          <div id="policy" hidden aria-live="polite"></div>
+          <details id="sandbox" hidden>
+            <summary>Try a stricter Cedar rule</summary>
+            <p>Sandbox only. The recorded decision stays fixed.</p>
+            <label>Minimum bin support
+              <input type="number" id="minimum" min="31" max="9999" step="1" required>
+            </label>
+            <code id="extra"></code>
+            <button id="apply">Run sandbox</button>
+            <p id="sandbox-result" role="status"></p>
+          </details>
           <details id="receipt" hidden><summary>Decision record</summary><dl></dl></details>
         </section>
       </div>
@@ -78,8 +91,9 @@
     <p id="context"></p>
     <section id="comparison" tabindex="-1">
       <h2>How did the model compare?</h2>
+      <div id="final-results" hidden></div>
       <p><strong>Ambiguous.</strong> The first winter fell short of 95% score coverage. In the second, the model raised one more false alert than persistence.</p>
-      <p>Persistence assumes visibility stays on the same side of 500 m. These development checks used earlier models fitted separately for each winter. The frozen replay model has yet to face the final winter.</p>
+      <p>Persistence assumes visibility stays on the same side of 500 m. These development checks used earlier models fitted separately for each winter.</p>
       <div class="scroll" tabindex="0" role="region" aria-label="Development results by winter">
         <table>
           <thead><tr><th scope="col">Winter</th><th scope="col">Persistence<br>false alerts (h)</th><th scope="col">Model<br>false alerts (h)</th><th scope="col">Score<br>coverage</th><th scope="col">Brier skill</th><th scope="col">95% interval<br>for skill</th></tr></thead>
@@ -92,7 +106,7 @@
       <p>False alerts count hours when a low visibility alert was followed by a reading of 500 m or more at the target time. Coverage counts hours with a score before release checks.</p>
       <p>Brier skill compares probability errors against calibrated persistence on matched hours. Zero means equal error. The intervals describe these winters only, using 2,000 paired UTC day resamples.</p>
     </section>
-    <footer>Source — Iowa Environmental Mesonet, Delhi IGI METAR archive. All times shown in India Standard Time. The December 2025 case remains outside this replay.</footer>
+    <footer>Source — Iowa Environmental Mesonet, Delhi IGI METAR archive. All times shown in India Standard Time. Historical replay only.</footer>
   </main>
 </body>
 </html>

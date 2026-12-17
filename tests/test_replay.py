@@ -20,6 +20,10 @@ def test_seal_and_seek():
     run_js("seal")
 
 
+def test_saved_data_never_rescored_as_development():
+    run_js("mixed")
+
+
 def test_no_render_without_permit():
     run_js("deny")
 

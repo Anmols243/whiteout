@@ -24,7 +24,9 @@ const WhiteoutReplay = (() => {
     if (!modelHash || !modelId) throw new Error("Missing model identity");
     const serialized = await read("model.json", modelHash);
     if (JSON.parse(serialized).model_id !== modelId) throw new Error("Wrong model");
-    const model = WhiteoutModel.parse(serialized);
+    const model = manifest.saved ? null : WhiteoutModel.parse(serialized);
+    if (manifest.policyHash) authorize = await WhiteoutCedar.open(manifest);
+    const targetHashes = new Map(manifest.issues.map(slot => [slot.issue, slot.truthHash]));
     const digests = new Map(manifest.issues.map(slot => [slot.issue, slot.digest]));
     let run, current, receipt, pending;
 
@@ -41,17 +43,25 @@ const WhiteoutReplay = (() => {
       const raw = await read("issues/" + filename(issue), digest);
       if (run !== token) return null;
       const data = JSON.parse(raw);
-      if (data.issue !== issue) throw new Error("Wrong issue");
-      current = { issue, digest, features: data.features };
+      if (data.issue !== issue || Object.hasOwn(data, "recorded") !== (manifest.saved === true)) {
+        throw new Error("Wrong replay issue or scoring mode");
+      }
+      current = { issue, digest, features: data.features, history: data.history, recorded: data.recorded };
       return { issue, digest, history: data.history };
     }
 
-    async function decide({ issue, digest, features }) {
-      const score = Object.freeze(model.score(features));
+    async function decide(point) {
+      const { issue, digest, features, history, recorded } = point;
+      if (manifest.saved && !recorded) return withheld("No eligible decision in the saved run.");
+      const score = Object.freeze(manifest.saved ? recorded.score : model.score(features));
+      point.context = { issue, digest, run, modelId, features, history, score };
       let permitted = false;
       try {
-        const result = await authorize?.({ issue, digest, run, modelId, features, score });
+        const result = await authorize?.(point.context);
+        if (manifest.policyHash) point.policy = result;
         permitted = result?.ReleaseModel === true && result?.ShowForecast === true &&
+          (!manifest.policyHash || result.permitted === true) &&
+          (!manifest.saved || recorded.allowed === true) &&
           Array.isArray(result.diagnostics) && result.diagnostics.length === 0;
       } catch {
         // Never render adapter diagnostics. They may contain a denied score.
@@ -67,7 +77,16 @@ const WhiteoutReplay = (() => {
     }
 
     function seal(issue, digest, decision) {
-      return Object.freeze({ issue, digest, modelId, run, decision: Object.freeze(decision) });
+      return Object.freeze({ issue, digest, modelId, run, policy: current.policy,
+        decision: Object.freeze(decision) });
+    }
+
+    async function sandbox(minimum) {
+      const ticket = receipt;
+      if (!ticket?.policy?.permitted || ticket.decision.probability === null ||
+          !Number.isSafeInteger(minimum) || minimum <= 30) return null;
+      const result = await authorize(current.context, minimum);
+      return ticket === receipt ? result : null;
     }
 
     async function commit() {
@@ -85,7 +104,7 @@ const WhiteoutReplay = (() => {
       if (!ticket || ticket !== receipt) return null;
       const target = new Date(Date.parse(ticket.issue) + 7200000).toISOString().replace(".000Z", "Z");
       try {
-        const raw = await read("truth/" + filename(ticket.issue));
+        const raw = await read("truth/" + filename(ticket.issue), targetHashes.get(ticket.issue));
         if (ticket !== receipt) return null;
         const { issue, metres, low, high } = JSON.parse(raw);
         if (issue === target && Number.isInteger(metres) && metres >= 0 && metres <= 10000 &&
@@ -99,7 +118,7 @@ const WhiteoutReplay = (() => {
       return { issue: target, metres: null, low: false, high: false };
     }
 
-    return Object.freeze({ manifest, seek, reset, commit, reveal, get receipt() { return receipt; } });
+    return Object.freeze({ manifest, seek, reset, commit, reveal, sandbox, get receipt() { return receipt; } });
   }
 
   return Object.freeze({ open });

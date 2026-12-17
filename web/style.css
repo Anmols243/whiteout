@@ -63,6 +63,14 @@ summary:hover, a:hover { color: white }
 #action:enabled:hover { background: #a2f4ed }
 .decision:has(#receipt[hidden]) { padding-bottom: 3.45rem }
 #receipt { margin-top: .7rem; font-size: .88rem }
+#policy, #sandbox { font-size: .88rem; overflow-wrap: anywhere; margin-top: .8rem }
+#policy { color: var(--mist) }
+#policy div:first-child, #sandbox-result { color: var(--sea); font-weight: 600 }
+#sandbox input { padding: .4rem; background: var(--night); color: var(--ink); font: inherit; border: 1px solid var(--mist) }
+#sandbox code { display: block; padding: .65rem 0; color: var(--amber) }
+#sandbox p, #final-results { margin-bottom: .8rem }
+#final-results { padding-bottom: 1rem; border-bottom: 1px solid var(--line) }
+#final-results h3 { margin-bottom: 0; color: var(--sea) }
 dl { margin-bottom: 0 }
 dd { font-family: Consolas, monospace; margin: 0 0 .35rem; overflow-wrap: anywhere }
 .controls { border-top: 1px solid var(--line); padding: 1rem 1.7rem; display: grid; grid-template-columns: auto 1fr auto; gap: 2.5rem; font-size: .9rem }

@@ -102,10 +102,61 @@
     el("receipt").hidden = false;
   }
 
+  function describe(trace) {
+    return [trace.action, trace.decision, trace.determining_rules.join(", "), ...trace.errors].filter(Boolean).join(" · ");
+  }
+
+  function showPolicy(ticket) {
+    const policy = ticket.policy;
+    if (!policy) return;
+    const output = el("policy");
+    output.hidden = false;
+    for (const line of ["Cedar WASM · " + policy.version, ...policy.traces.map(describe)]) {
+      const row = document.createElement("div");
+      row.textContent = line;
+      output.append(row);
+    }
+    if (ticket.decision.probability !== null) {
+      const info = document.createElement("div");
+      info.textContent = "Tuning observations in this bin · " + policy.support;
+      output.append(info);
+      el("sandbox").hidden = false;
+      el("minimum").value = policy.support + 1;
+      el("minimum").oninput();
+    }
+  }
+
+  function comparison(report, year) {
+    const output = el("final-results");
+    const m = report.displayed, hard = report.methods.hard_persistence;
+    const pct = n => n == null ? "unavailable" : (100 * n).toFixed(1) + "%";
+    const interval = name => report.intervals[name].ci95?.map(pct).join(" to ") || "unavailable";
+    const heading = document.createElement("h3");
+    heading.textContent = year + "–" + (Number(year) + 1) + " · Saved decisions";
+    output.append(heading);
+    for (const line of [
+      "Whiteout flagged " + m.tp + " of " + m.positives + " low readings. Recall was " + pct(m.recall) +
+        " (95% interval " + interval("recall") + "). Persistence flagged " + hard.tp + ".",
+      "False-alert hours · Whiteout " + m.fp + " · Persistence " + hard.fp + ". The cutoff stayed fixed.",
+      "Released " + report.released + " of " + report.eligible + " decisions. " +
+        m.positive_abstentions + " withheld low readings count as misses.",
+      ...report.bins.map((b, i) => "Mean forecast " + pct(b.mean) + " · Observed " + pct(b.observed) +
+        " (95% interval " + interval("bin_" + i) + ") · " + b.n + " scored hours"),
+    ]) {
+      const lineNode = document.createElement("p");
+      lineNode.textContent = line;
+      output.append(lineNode);
+    }
+    output.hidden = false;
+  }
+
   async function start() {
     const replay = await WhiteoutReplay.open();
     const { issues, hero, random, misses, abstention } = replay.manifest;
-    const scenes = { hero, random, worst: misses[0], abstention };
+    const { saved, example, report } = replay.manifest;
+    const scenes = { hero, random, worst: misses[0], abstention, example };
+    if (example) el("example").hidden = false;
+    if (report) comparison(report, hero.slice(0, 4));
     const dates = new Map(), slots = new Map();
     for (const slot of issues) {
       if (!dates.has(slot.date)) {
@@ -123,6 +174,12 @@
       active = slot;
       scene = selection;
       history = actual = null;
+      el("policy").hidden = el("sandbox").hidden = true;
+      el("sandbox").open = false;
+      el("policy").replaceChildren();
+      text("sandbox-result", "");
+      text("extra", "");
+      el("minimum").value = "";
       el("plot").replaceChildren();
       el("receipt").hidden = true;
       el("receipt").open = false;
@@ -162,7 +219,8 @@
         worst: "A case from the tuning winter. Reveal the reading to see why this hour was selected.",
         abstention: "A tuning case where the model could not issue a forecast.",
       };
-      text("context", notes[scene] || "Development archive. Gaps mark missing readings. Times are local to Delhi.");
+      text("context", saved ? "Saved winter decisions. Cedar checks release again without rescoring." :
+        notes[scene] || "Development archive. Gaps mark missing readings. Times are local to Delhi.");
       try {
         const input = await replay.seek(slot.issue);
         if (version !== revision || !input) return;
@@ -197,6 +255,23 @@
       seek(dates.get(active.date).find(h => h.hour === Number(el(id).value)));
     };
 
+    let edit = 0;
+    el("minimum").oninput = () => {
+      edit++;
+      const input = el("minimum");
+      el("apply").disabled = !input.validity.valid;
+      text("sandbox-result", "");
+      text("extra", input.validity.valid ?
+        'forbid(principal, action == Action::"ShowForecast", resource) when { context.scored && context.support < ' +
+          input.valueAsNumber + " };" : "Choose a whole number between 31 and 9,999.");
+    };
+    el("apply").onclick = async () => {
+      const version = revision, change = edit;
+      const decision = await replay.sandbox(el("minimum").valueAsNumber);
+      if (version !== revision || change !== edit) return;
+      text("sandbox-result", decision?.diagnostics.length === 0 ?
+        describe(decision.traces[2]) : "Sandbox unavailable. No permission granted.");
+    };
     el("action").onclick = async () => {
       const version = revision;
       el("action").disabled = true;
@@ -205,10 +280,13 @@
           const ticket = await replay.commit();
           if (!ticket || version !== revision) return;
           const { probability, reason } = ticket.decision;
-          text("verdict", probability === null ? "Withheld" : (100 * probability).toFixed(1) + "% risk");
+          const percent = probability < .001 ? "<0.1" : probability > .999 ? ">99.9" :
+            (100 * probability).toFixed(1);
+          text("verdict", probability === null ? "Withheld" : percent + "% risk");
           text("reason", reason || "Probability of visibility below 500 m at the target time.");
           text("stage", "Forecast committed");
           record(ticket);
+          showPolicy(ticket);
           text("action", "Reveal actual");
           el("action").disabled = false;
         } else if (!actual) {
@@ -217,7 +295,8 @@
           actual = point;
           const missing = actual.metres === null;
           if (scene === "worst" && !missing && actual.metres < 500) {
-            text("context", "Worst miss from the tuning winter. The model did not flag this low visibility reading.");
+            text("context", saved ? "Worst miss in the saved winter. This low reading was not flagged." :
+              "Worst miss from the tuning winter. The model did not flag this low visibility reading.");
           }
           text("stage", missing ? "Actual unavailable" : "Actual revealed");
           text("actual", missing ? "No exact pair available" : metres(point) + (point.metres < 500 ? " · Below 500 m" : " · At or above 500 m"));

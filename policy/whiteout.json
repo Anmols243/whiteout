@@ -1,0 +1,11 @@
+{
+  "RetrospectiveOnly": "permit(principal == Viewer::\"replay\", action == Action::\"EvaluateModel\", resource) when { context.verified && context.correctVersion };",
+  "ValidatedRelease": "permit(principal == Viewer::\"replay\", action == Action::\"ReleaseModel\", resource) when { context.verified && (context.outcome == \"GO\" || context.outcome == \"AMBIGUOUS\") };",
+  "EligibleIssue": "permit(principal == Viewer::\"replay\", action == Action::\"ShowForecast\", resource);",
+  "WrongModelVersion": "forbid(principal, action, resource) when { !context.correctVersion };",
+  "MissingObservation": "forbid(principal, action == Action::\"ShowForecast\", resource) when { context.missing };",
+  "StaleObservation": "forbid(principal, action == Action::\"ShowForecast\", resource) when { context.stale };",
+  "OutOfRange": "forbid(principal, action == Action::\"ShowForecast\", resource) when { !context.inRange };",
+  "LowBinSupport": "forbid(principal, action == Action::\"ShowForecast\", resource) when { context.scored && context.support < 30 };",
+  "ProbabilityBand": "forbid(principal, action == Action::\"ShowForecast\", resource) when { context.scored && context.hasCutoff && context.q >= context.cutoff - 10 && context.q <= context.cutoff + 10 };"
+}

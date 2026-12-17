@@ -174,7 +174,21 @@ async function invalid() {
   }
 }
 
-({ seal, deny, race, weak, invalid })[process.argv[2]]().catch(error => {
+async function mixed() {
+  for (const saved of [false, undefined]) {
+    const manifest = JSON.parse(assets["manifest.json"]);
+    manifest.saved = saved;
+    const payload = JSON.stringify({ ...JSON.parse(input), recorded: null });
+    manifest.issues[0].digest = digest(payload);
+    assets["manifest.json"] = JSON.stringify(manifest);
+    assets["issues/2024122818.json"] = payload;
+    const replay = await WhiteoutReplay.open({ authorize: permit });
+    await assert.rejects(replay.seek(first));
+    assert.equal(await replay.commit(), null);
+  }
+}
+
+({ seal, deny, race, weak, invalid, mixed })[process.argv[2]]().catch(error => {
   console.error(error);
   process.exitCode = 1;
 });
