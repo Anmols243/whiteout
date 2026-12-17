@@ -1,6 +1,6 @@
 # Project documentation index
 
-The final winter evaluation and Cedar replay are available locally. The gate remains AMBIGUOUS. Release review and hosting are pending. Earlier planning documents describe intended behaviour.
+The final winter evaluation, private research replay and four-scene release candidate are available locally. The gate remains AMBIGUOUS. Hosting is pending. Earlier planning documents describe intended behaviour.
 
 | Document | Status |
 |---|---|

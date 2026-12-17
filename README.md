@@ -17,13 +17,26 @@ The 2025–26 holdout showed **35.26% Brier skill** against calibrated persisten
 Run from a clean checkout of the Phase 6 release candidate with Python 3.12. The build uses the Python standard library and includes a pinned Cedar WASM runtime. It uses the committed scene extracts and saved model decisions.
 
 ```powershell
-python release/build.py local/whiteout-release.zip
-python release/build.py local/whiteout-release.zip --verify
-python -m zipfile -e local/whiteout-release.zip local/public-preview
-python -m http.server 8040 --bind 127.0.0.1 --directory local/public-preview
+$preview = New-Item -ItemType Directory -Path ("local/preview-" + [guid]::NewGuid())
+$zip = Join-Path $preview.FullName 'whiteout.zip'
+python release/build.py $zip
+if ($LASTEXITCODE) { throw 'Release build failed' }
+python release/build.py $zip --verify
+if ($LASTEXITCODE) { throw 'Release verification failed' }
+python -m zipfile -e $zip (Join-Path $preview.FullName 'site')
+if ($LASTEXITCODE) { throw 'Release extraction failed' }
+python -m http.server 8040 --bind 127.0.0.1 --directory (Join-Path $preview.FullName 'site')
 ```
 
 Open [the local preview](http://127.0.0.1:8040/). Start with the winter night, commit the forecast, and reveal the exact two-hour observation. Try the missing-history refusal, seeded day and worst issued miss. The replay uses four selected scenes. Full-winter scrubbing and the source archive stay in the private research workspace. [Release asset register](docs/ops/RELEASE_ASSETS.md)
+
+Run the standalone ZIP and browser checks from the same checkout. The browser tests require an installed Chromium browser or Microsoft Edge.
+
+```powershell
+uv run --locked --python 3.12 --with playwright==1.66.0 pytest -q release/test_replay.py release/browser_replay.py
+```
+
+The research workspace can use `uv run --locked --python 3.12 python tools/recount.py` to compare a temporary recount with the saved replay. The replay guide documents the option for the Phase 6 Windows checkout. [Research replay and verification](docs/planning/REPLAY.md)
 
 ## AWS integration
 

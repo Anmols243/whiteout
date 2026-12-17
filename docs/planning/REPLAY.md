@@ -16,7 +16,11 @@ Saved mode reads a frozen score from the ledger export. It contains no model sco
 
 The final run lock is consumed. Preserve it. Use the existing ledger for any recount. The development packages in `local/validated/` and `local/rehearsal/` exercise live model inference and saved mode respectively on earlier data.
 
-For a read-only recount, run `uv run --locked --python 3.12 python tools/recount.py` from the repository root. It verifies the protocol, model and freeze hashes and checks the original scorecard and all replay files in temporary storage. For Git-managed source with changed line endings, it requires the content to match the sealed commit after CRLF normalization. Runtime dependencies still require exact bytes. **Avoid the legacy `python -m whiteout recount` command.** It can overwrite the private replay before the policy and scorecard checks finish.
+For a read-only recount, run `uv run --locked --python 3.12 python tools/recount.py`. It verifies the protocol, model and freeze hashes and checks the scorecard and replay in temporary storage. The strict check accepts exact bytes or a line-ending conversion that reproduces the recorded source digest.
+
+The Phase 6 Windows checkout converted three sources with mixed line endings. For that checkout, add `--verify-mixed-checkout` to verify those files against their exact content in the sealed Git commit after CRLF normalization. This option is bound to the recorded 2025–26 protocol and prints every file whose original line-ending pattern could not be verified. The numeric evidence, model, policy and runtime still require exact digest matches.
+
+**Avoid the legacy `python -m whiteout recount` command.** It can overwrite the private replay before the policy and scorecard checks finish.
 
 **Keep the full private previews local.** A visitor could read their scores, including withheld ones, and separate observation files. Cedar governs what the interface displays. Raw archive redistribution remains **NOT VERIFIED**.
 

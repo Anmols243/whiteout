@@ -52,7 +52,7 @@ def test_checkout_endings_only(tmp_path, monkeypatch):
     source = tmp_path / name
     source.parent.mkdir()
     source.write_bytes(b"first\r\nsecond\r\n")
-    frozen = b"first\r\nsecond\n"
+    frozen = b"first\nsecond\n"
     files = {name: sha256(frozen)}
     monkeypatch.setattr(protocol, "ROOT", tmp_path)
     monkeypatch.setattr(
@@ -62,6 +62,27 @@ def test_checkout_endings_only(tmp_path, monkeypatch):
     source.write_bytes(b"first\r\nchanged\r\n")
     with pytest.raises(ValueError, match="Frozen source content differs"):
         recount.check_sources({"commit": "sealed", "files": files}, files)
+
+
+def test_unrelated_frozen_digest_rejected(tmp_path, monkeypatch):
+    name = "whiteout/final.py"
+    source = tmp_path / name
+    source.parent.mkdir()
+    source.write_bytes(b"first\r\nsecond\r\n")
+    files = {name: sha256(b"unrelated")}
+    monkeypatch.setattr(protocol, "ROOT", tmp_path)
+    monkeypatch.setattr(
+        recount, "run", lambda *args, **kwargs: CompletedProcess(args, 0, stdout=b"first\nsecond\n")
+    )
+    with pytest.raises(ValueError, match="Original mixed line endings unavailable"):
+        recount.check_sources({"commit": "sealed", "files": files}, files)
+    with pytest.raises(ValueError, match="Original mixed line endings unavailable"):
+        recount.check_sources({"commit": "sealed", "files": files}, files, allow_mixed=True)
+
+
+def test_mixed_checkout_requires_known_protocol(saved):
+    with pytest.raises(ValueError, match="specific to the 2025–26 protocol"):
+        recount.main(allow_mixed=True)
 
 
 def test_binary_hash_never_uses_checkout_fallback(tmp_path, monkeypatch):

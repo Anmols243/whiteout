@@ -155,6 +155,10 @@ def test_packaged_replay(browser, preview, mount, width, tmp_path):
     expect(results.get_by_text("0–99 permille", exact=False)).to_be_visible()
     expect(results.get_by_text("8.47% to 32.43%", exact=False)).to_be_visible()
     expect(results.get_by_text("51.03% to 75.50%", exact=False)).to_be_visible()
+    for mean_with_interval in (
+        "0.42% (0.30% to 0.53%)", "18.39% (16.95% to 19.91%)", "67.90% (60.95% to 73.36%)",
+    ):
+        expect(results.get_by_text(f"Mean forecast {mean_with_interval}", exact=False)).to_be_visible()
     screenshot("results")
     assert preview + mount + "cedar_wasm_bg.wasm" in paths
     assert all(url.startswith(preview + mount) for url in paths)
@@ -162,4 +166,67 @@ def test_packaged_replay(browser, preview, mount, width, tmp_path):
         asset = Path(urlsplit(url).path.removeprefix(mount) or "index.html").as_posix()
         assert asset in ALLOWLIST
     assert not errors
+    page.close()
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("modelHash", None), ("policyHash", None), ("digest", None), ("truthHash", None),
+        ("modelHash", "not-a-hash"), ("policyHash", "not-a-hash"), ("digest", "not-a-hash"),
+        ("truthHash", "f" * 63 + "\n"), ("duplicate", None),
+    ],
+)
+def test_rejects_missing_or_invalid_manifest_digest(browser, preview, field, value):
+    page = browser.new_page()
+    paths = []
+    page.on("request", lambda request: paths.append(urlsplit(request.url).path))
+
+    def serve_manifest(route):
+        response = route.fetch(max_redirects=0)
+        manifest = response.json()
+        if field == "duplicate":
+            manifest["issues"].append(manifest["issues"][0].copy())
+        else:
+            target = manifest["issues"][0] if field in ("digest", "truthHash") else manifest
+            if value is None:
+                del target[field]
+            else:
+                target[field] = value
+        route.fulfill(response=response, json=manifest)
+
+    page.route(preview + "/manifest.json", serve_manifest)
+    page.goto(preview + "/")
+    expect(page.locator("#stage")).to_have_text("Replay unavailable")
+    expect(page.locator("#action")).to_be_disabled()
+    expect(page.locator("#actual")).to_be_empty()
+    assert "/model.json" not in paths
+    assert not any(path.startswith(("/issues/", "/truth/")) for path in paths)
+    page.close()
+
+
+def test_tampered_truth_is_never_shown(browser, preview):
+    page = browser.new_page()
+    truth_requests = []
+    truth_url = preview + "/truth/2025122818.json"
+
+    def serve_changed_truth(route):
+        truth_requests.append(route.request.url)
+        response = route.fetch(max_redirects=0)
+        truth = response.json()
+        truth["metres"] = 300
+        route.fulfill(response=response, json=truth)
+
+    page.route(truth_url, serve_changed_truth)
+    page.goto(preview + "/")
+    action = page.locator("#action")
+    expect(action).to_be_enabled()
+    action.press("Enter")
+    expect(page.locator("#stage")).to_have_text("Forecast committed")
+    assert not truth_requests
+    action.press("Enter")
+    expect(page.locator("#stage")).to_have_text("Actual unavailable")
+    expect(page.locator("#actual")).to_have_text("No exact pair available")
+    expect(page.locator("#description")).not_to_contain_text("300 m")
+    assert truth_requests == [truth_url]
     page.close()

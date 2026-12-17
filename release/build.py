@@ -6,6 +6,7 @@ import json
 import stat
 import zipfile
 from datetime import datetime, timedelta
+from io import BytesIO
 from pathlib import Path
 
 
@@ -113,11 +114,47 @@ def public_view():
 
 
 def public_replay():
-    replay = replace(web("replay.js"), "  async function open({ authorize } = {}) {", "  async function open() {")
-    replay = replace(replay, "    const model = manifest.saved ? null : WhiteoutModel.parse(serialized);\n"
-                             "    if (manifest.policyHash) authorize = await WhiteoutCedar.open(manifest);",
-                     "    if (!manifest.policyHash || manifest.saved !== true) throw new Error(\"Missing saved policy\");\n"
-                     "    const authorize = await WhiteoutCedar.open(manifest);")
+    replay = replace_section(web("replay.js"), "  async function read(", "  function filename(", """  const isDigest = hash => typeof hash === "string" && hash.length === 64 && !/[^0-9a-f]/.test(hash);
+  const decode = bytes => new TextDecoder().decode(bytes);
+
+  async function fetchBytes(path) {
+    const response = await fetch(path, { cache: "no-store" });
+    if (!response.ok) throw new Error("Replay asset unavailable");
+    return response.arrayBuffer();
+  }
+
+  async function read(path, expected) {
+    if (!isDigest(expected)) throw new Error("Missing or invalid replay asset digest");
+    const bytes = await fetchBytes(path);
+    const hash = await crypto.subtle.digest("SHA-256", bytes);
+    const hex = Array.from(new Uint8Array(hash), n => n.toString(16).padStart(2, "0")).join("");
+    if (hex !== expected) throw new Error("Replay asset digest mismatch");
+    return decode(bytes);
+  }
+
+""")
+    replay = replace_section(replay, "  async function open(", "    let run,", """  async function open() {
+    const manifest = JSON.parse(decode(await fetchBytes("manifest.json")));
+    const { modelHash, modelId, policyHash, issues, saved } = manifest;
+    if (!modelId || !isDigest(modelHash) || !isDigest(policyHash) || saved !== true || !Array.isArray(issues)) {
+      throw new Error("Invalid saved replay manifest");
+    }
+    const targetHashes = new Map(), digests = new Map();
+    for (const slot of issues) {
+      const { issue, digest, truthHash } = slot;
+      const at = Date.parse(issue);
+      if (typeof issue !== "string" || !Number.isFinite(at) || at % 3600000 !== 0 ||
+          new Date(at).toISOString().replace(".000Z", "Z") !== issue ||
+          digests.has(issue) || !isDigest(digest) || !isDigest(truthHash)) {
+        throw new Error("Invalid or duplicate replay issue");
+      }
+      digests.set(issue, digest);
+      targetHashes.set(issue, truthHash);
+    }
+    const serialized = await read("model.json", modelHash);
+    if (JSON.parse(serialized).model_id !== modelId) throw new Error("Wrong model");
+    const authorize = await WhiteoutCedar.open(manifest);
+""")
     replay = replace_section(replay, "      current = { issue,", "    }\n\n    async function decide",
                              overlay("saved-input.js"))
     replay = replace(replay, "      const score = Object.freeze(manifest.saved ? recorded.score : model.score(features));",
@@ -136,10 +173,11 @@ def reading(at, metres):
     return {"issue": timestamp(at), "metres": metres, "low": metres == 0, "high": metres == 10000}
 
 
-def replay_assets():
-    scenes = json.loads((RELEASE / "scenes.json").read_bytes())
+def replay_assets(scenes, model_policy):
     if scenes.keys() != ISSUES.keys():
         raise ValueError("Unexpected scene selectors")
+    cutoff = model_policy["cutoff_permille"]
+    band = model_policy["band_permille"]
     assets, issues = {}, []
     names = {}
     for label, name in ISSUES.items():
@@ -170,7 +208,12 @@ def replay_assets():
                     type(probability) not in (float, int) or not 0 <= probability <= 1 or
                     any(type(decision[key]) is not int for key in ("spread", "wind"))):
                 raise ValueError(f"Invalid saved forecast: {label}")
-            record["score"] = {"alert": alert, "probability": probability, "permille": int(1000 * probability + 0.5)}
+            probability_permille = int(1000 * probability + 0.5)
+            if cutoff is not None and abs(probability_permille - cutoff) <= band:
+                raise ValueError(f"Released forecast falls within the frozen probability band: {label}")
+            if alert != int(cutoff is not None and probability_permille >= cutoff):
+                raise ValueError(f"Recorded alert disagrees with the frozen cutoff: {label}")
+            record["score"] = {"alert": alert, "probability": probability, "permille": probability_permille}
             current["policyInputs"] = {key: decision[key] for key in ("spread", "wind")}
         issue = serialize(current)
         actual = serialize(reading(at + timedelta(hours=2), scene["actual_metres"]))
@@ -187,12 +230,14 @@ def replay_assets():
 
 
 def assets():
-    payloads = replay_assets()
+    payloads = {}
     for target, (source, expected) in PINNED_ASSETS.items():
         data = (RELEASE / source).read_bytes()
         if sha(data) != expected:
             raise ValueError(f"Pinned asset digest mismatch: {source}")
         payloads[target] = data
+    scenes = json.loads((RELEASE / "scenes.json").read_bytes())
+    payloads.update(replay_assets(scenes, json.loads(payloads["model.json"])["policy"]))
     payloads.update({
         "index.html": public_html().encode(),
         "replay.js": public_replay().encode(),
@@ -215,7 +260,8 @@ def verify_names(names):
 
 def verify_bundle(path, payloads=None):
     payloads = assets() if payloads is None else payloads
-    with zipfile.ZipFile(path) as bundle:
+    actual = path.read_bytes()
+    with zipfile.ZipFile(BytesIO(actual)) as bundle:
         verify_names(bundle.namelist())
         for member in bundle.infolist():
             unix_kind = stat.S_IFMT(member.external_attr >> 16) if member.create_system == 3 else 0
@@ -225,17 +271,27 @@ def verify_bundle(path, payloads=None):
             expected = payloads[member.filename]
             if member.file_size != len(expected) or bundle.read(member) != expected:
                 raise ValueError(f"Unexpected asset contents: {member.filename}")
+    if actual != render_bundle(payloads):
+        raise ValueError("ZIP bytes differ from the canonical release")
 
 
-def build(path):
-    payloads = assets()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(path, mode="x", compression=zipfile.ZIP_STORED) as bundle:
+def render_bundle(payloads):
+    output = BytesIO()
+    with zipfile.ZipFile(output, mode="w", compression=zipfile.ZIP_STORED) as bundle:
         for name, data in sorted(payloads.items()):
             member = zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0))
             member.create_system = 3
             member.external_attr = 0o100644 << 16
             bundle.writestr(member, data)
+    return output.getvalue()
+
+
+def build(path):
+    payloads = assets()
+    canonical = render_bundle(payloads)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("xb") as output:
+        output.write(canonical)
     verify_bundle(path, payloads)
 
 

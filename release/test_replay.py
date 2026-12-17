@@ -4,7 +4,7 @@ import zipfile
 
 import pytest
 
-from release.build import ALLOWLIST, assets, build, verify_bundle
+from release.build import ALLOWLIST, RELEASE, assets, build, replay_assets, verify_bundle
 
 
 @pytest.mark.parametrize("extra", ["snapshot.csv", "issues/hidden.json", "../escaped.txt"])
@@ -56,6 +56,34 @@ def test_bundle_rejects_symlink_member(tmp_path):
         verify_bundle(path)
 
 
+@pytest.mark.parametrize("metadata", ["prefix", "suffix", "archive-comment", "member-comment", "extra-field"])
+def test_bundle_rejects_noncanonical_metadata(tmp_path, metadata):
+    path = tmp_path / "whiteout.zip"
+    build(path)
+    if metadata == "prefix":
+        path.write_bytes(b"sample prefix" + path.read_bytes())
+    elif metadata == "suffix":
+        with path.open("ab") as file:
+            file.write(b"sample suffix")
+    elif metadata == "archive-comment":
+        with zipfile.ZipFile(path, "a") as bundle:
+            bundle.comment = b"sample archive comment"
+    else:
+        changed = tmp_path / "whiteout-with-metadata.zip"
+        with zipfile.ZipFile(path) as original, zipfile.ZipFile(changed, "w") as bundle:
+            for member in original.infolist():
+                data = original.read(member)
+                if member.filename == "index.html":
+                    if metadata == "member-comment":
+                        member.comment = b"sample member comment"
+                    else:
+                        member.extra = bytes.fromhex("ff ff 01 00 00")
+                bundle.writestr(member, data)
+        path = changed
+    with pytest.raises(ValueError, match="ZIP bytes differ from the canonical release"):
+        verify_bundle(path)
+
+
 def test_deterministic_replay_bundle(tmp_path):
     paths = [tmp_path / name for name in ("first.zip", "second.zip")]
     for path in paths:
@@ -73,3 +101,19 @@ def test_deterministic_replay_bundle(tmp_path):
         assert denied["recorded"] == {"allowed": False}
         assert [point["metres"] for point in denied["history"]] == [None, 2100]
         assert set(denied) == {"issue", "recorded", "history"}
+
+
+@pytest.mark.parametrize(
+    "probability,alert,message",
+    [
+        (0.6003651210885771, 0, "Recorded alert disagrees with the frozen cutoff"),
+        (0.339, 0, "Released forecast falls within the frozen probability band"),
+        (0.359, 1, "Released forecast falls within the frozen probability band"),
+    ],
+)
+def test_saved_forecast_respects_frozen_cutoff(probability, alert, message):
+    model_policy = json.loads(assets()["model.json"])["policy"]
+    scenes = json.loads((RELEASE / "scenes.json").read_bytes())
+    scenes["hero"]["released"].update(probability=probability, alert=alert)
+    with pytest.raises(ValueError, match=message + ": hero"):
+        replay_assets(scenes, model_policy)
