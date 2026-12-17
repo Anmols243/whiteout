@@ -26,7 +26,7 @@ def test_traveller(browser, prefix, width, tmp_path):
     assert (ROOT / "index.html").exists(), "Build local assets with python -m whiteout.replay"
     page = browser.new_page(viewport={"width": width, "height": 860}, timezone_id="America/Chicago")
     requests, errors = [], []
-    unavailable = False
+    truth_override = None
     page.on("pageerror", lambda error: errors.append(str(error)))
 
     def serve(route):
@@ -35,8 +35,8 @@ def test_traveller(browser, prefix, width, tmp_path):
         asset = path[len(prefix):] or "index.html"
         assert (ROOT / asset).resolve().is_relative_to(ROOT.resolve())
         requests.append(asset)
-        if unavailable and asset.startswith("truth/"):
-            route.fulfill(path=ROOT / "truth/2024122818.json")  # Wrong target time
+        if truth_override and asset.startswith("truth/"):
+            route.fulfill(path=truth_override)
             return
         route.fulfill(path=ROOT / asset)
 
@@ -139,7 +139,7 @@ def test_traveller(browser, prefix, width, tmp_path):
     expect(page.locator("#verdict")).to_have_text("Withheld")
     page.locator("#action").click()
     expect(page.locator("#stage")).to_have_text("Actual unavailable")
-    unavailable = True
+    truth_override = ROOT / "truth/2024122818.json"  # Wrong target time
     page.locator("#worst").click()
     expect(page.locator("#stage")).to_have_text("Future hidden")
     page.locator("#action").click()
@@ -147,6 +147,18 @@ def test_traveller(browser, prefix, width, tmp_path):
     page.locator("#action").click()
     expect(page.locator("#stage")).to_have_text("Actual unavailable")
     neutral_review()
+    # Test injection for the selected review case. Preserve its target timestamp.
+    review = json.loads((ROOT / truth()[-1]).read_text())
+    truth_override = tmp_path / "threshold.json"
+    truth_override.write_text(json.dumps({**review, "metres": 500}))
+    page.locator("#reset").click()
+    expect(page.locator("#instrument")).to_have_attribute("data-issue", manifest["misses"][0])
+    page.locator("#action").click()
+    expect(page.locator("#action")).to_have_text("Reveal actual")
+    page.locator("#action").click()
+    expect(page.locator("#stage")).to_have_text("Actual revealed")
+    expect(page.locator("#actual")).to_have_text("500 m · At or above 500 m")
+    assert "miss" not in page.locator("#context").inner_text().lower()
     page.get_by_role("link", name="Compare results").click()
     expect(page.locator(".notice")).to_be_in_viewport()
     assert page.locator(".scroll").evaluate("node => node.scrollWidth <= node.clientWidth")

@@ -216,7 +216,7 @@
           if (!point || version !== revision) return;
           actual = point;
           const missing = actual.metres === null;
-          if (scene === "worst" && !missing) {
+          if (scene === "worst" && !missing && actual.metres < 500) {
             text("context", "Worst miss from the tuning winter. The model did not flag this low visibility reading.");
           }
           text("stage", missing ? "Actual unavailable" : "Actual revealed");
