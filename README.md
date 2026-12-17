@@ -6,19 +6,19 @@ An airport-bound traveller can revisit one question. Would I have left earlier t
 
 ## Project status
 
-The development data audit reproduces the Phase 1 result. The final evaluation and live application are pending. The replay is for retrospective research only.
+The [final winter scorecard](reports/scorecard.md) covers 1,424 eligible issue hours. The gate remains **AMBIGUOUS**. The Cedar replay is available privately for retrospective research. Hosting is pending.
 
 - [Project documentation index](docs/PROJECT_DOCUMENTATION_INDEX.md)
 - [Current system design](docs/architecture/RFC-001-system-design.md)
 - [Data and baseline reproduction notes](docs/data.md) · archive settings, pairing rules and prior counts.
 
-## Planned AWS integration
+## AWS integration
 
-Cedar WASM will authorise model release against frozen validation evidence and check each forecast in the browser before display. A denied decision, evaluator failure or missing required observation will withhold the forecast and show a reason. AWS Amplify Hosting is the planned host, with GitHub Pages as the fallback. AutoGluon is an optional AWS-originated training tool whose event acceptance remains unverified. [Cedar](https://docs.cedarpolicy.com/auth/authorization.html) · [Amplify Hosting](https://docs.aws.amazon.com/amplify/latest/userguide/manual-deploys.html) · [AutoGluon](https://aws.amazon.com/blogs/opensource/machine-learning-with-autogluon-an-open-source-automl-library/)
+Cedar WASM authorises model release against frozen validation evidence and checks each forecast in the browser before display. A denial, evaluator failure or missing required observation withholds the forecast. AWS Amplify Hosting is the planned host, with GitHub Pages as the fallback. [Cedar](https://docs.cedarpolicy.com/auth/authorization.html) · [Amplify Hosting](https://docs.aws.amazon.com/amplify/latest/userguide/manual-deploys.html)
 
 ## Evaluation
 
-The reference is **persistence**. It predicts below 500 m at the target hour whenever the issue-hour visibility is already below 500 m. An earlier 2025–26 archive audit measured **63.4% recall below 500 m** over **1,474 exact two-hour pairs**. These are historical baseline figures awaiting reproduction against the frozen snapshot.
+The reference is **persistence**. It predicts below 500 m at the target hour whenever the issue-hour visibility is already below 500 m. It caught 82 of 126 low targets on the frozen cohort. Whiteout caught 84, counting 17 withheld positives as misses. The 95% interval for the recall difference spans zero. The [population reconciliation](reports/scorecard.md#population-reconciliation) explains why the earlier exploratory reference included 50 more pairs.
 
 The [evaluation protocol](docs/planning/EVALUATION_GATE.md) sets the alert budget on earlier winters and compares recall, missed onsets and false alerts on later dates. It measures probability skill against calibrated persistence and reports uncertainty and hourly abstention. The December example was selected during exploration. If the comparison is inconclusive, the replay still shows individual forecasts and abstentions under the same Cedar checks. It makes no claim of better detection.
 

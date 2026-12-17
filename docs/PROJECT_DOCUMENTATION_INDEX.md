@@ -1,6 +1,6 @@
 # Project documentation index
 
-The development replay is available locally. Final evaluation, Cedar integration and hosting are pending. Earlier planning documents describe intended behaviour.
+The final winter evaluation and Cedar replay are available locally. The gate remains AMBIGUOUS. Release review and hosting are pending. Earlier planning documents describe intended behaviour.
 
 | Document | Status |
 |---|---|
@@ -10,6 +10,7 @@ The development replay is available locally. Final evaluation, Cedar integration
 | [Product requirements](planning/PRD.md) | Replay scope and acceptance |
 | [Evaluation preregistration](planning/EVALUATION_GATE.md) | Approved split fallback, minimal Cedar probe, decision rules and replay behaviour |
 | [Frozen candidate](planning/FROZEN_CANDIDATE.md) | Calibration, browser parity and artifact hashes |
+| [Final winter scorecard](../reports/scorecard.md) | Counts, uncertainty, calibration, hourly coverage, policy decisions and reconciliation |
 | [Historical replay](planning/REPLAY.md) and [product context](../PRODUCT.md) | Private preview, controls, evidence and release boundaries |
 | [Roadmap](planning/ROADMAP.md) | Phases, hour budget and cuts |
 | [Test plan](planning/TEST_PLAN.md) | Planned verification |

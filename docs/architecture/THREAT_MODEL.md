@@ -1,4 +1,12 @@
-# Threat model · Planned controls
+# Threat model · Replay and release
+
+## Phase 5 evidence
+
+The [private replay](../planning/REPLAY.md) uses Cedar WASM. Tests cover the six named forbids, diagnostic errors alongside Allow, malformed replies, timeouts, version and digest failures, and a stricter sandbox. The browser reproduced the saved decisions in the [final winter](../../reports/scorecard.md). Saved replay packages omit the scorer. The evaluation lock prevents accidental repeats in this workspace. A local operator with file access can replace files or delete the lock.
+
+No static asset is confidential. The private preview includes denied scores and separate observation files. Hiding a value in the interface does not remove it from the download. Asset selection, rights review and host checks remain open before publication.
+
+## Controls by boundary
 
 | Boundary | Failure | Planned control |
 |---|---|---|

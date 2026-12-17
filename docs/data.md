@@ -30,8 +30,9 @@ uv run --locked --python 3.12 pytest -q
 
 The audit writes `local/audit/development.json` with source URLs, UTC windows,
 snapshot timestamps, exclusions, embargo lengths and the aligned baseline ledger.
-Both development folds reproduced the Phase 1 **AMBIGUOUS** result. Leave the
-2025–26 archive sealed until the frozen evaluation.
+Both development folds reproduced the Phase 1 **AMBIGUOUS** result. Phase 5
+used the frozen protocol once. The [final scorecard](../reports/scorecard.md#population-reconciliation)
+accounts for the 50 correction-linked pairs excluded from the prior reference.
 
 ## Prior research reference
 

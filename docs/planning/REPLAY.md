@@ -2,7 +2,23 @@
 
 **Historical replay · No operational use**. The traveller asks whether they would have left earlier for Delhi airport that winter night. Whiteout offers no travel advice. The outcome is prevailing visibility below 500 m at VIDP exactly two hours later.
 
-## Local preview
+## Final winter · Private preview
+
+The [scorecard](../../reports/scorecard.md) comes from the single completed 2025–26 evaluation. To inspect the existing private bundle on this machine, serve it on loopback and open [the replay](http://127.0.0.1:8040/).
+
+```powershell
+uv run --locked --python 3.12 python -m http.server 8040 --bind 127.0.0.1 --directory local/final/replay
+```
+
+The opening issue is 28 December 2025 at 23:30 IST. Commit the forecast before revealing the two-hour observation. Try the seeded day, review case and abstention controls. The issue slider accepts arrow keys. Changing issue invalidates the receipt.
+
+Saved mode reads a frozen score from the ledger export. It contains no model scorer. Cedar runs in the browser for each commitment. ReleaseModel and ShowForecast must both allow without diagnostic errors. The decision panel shows the determining policy IDs. On a permitted issue, raise the sandbox support floor above the bin count to see SandboxSupport deny the identical context. The original decision remains intact.
+
+The final run lock is consumed. Preserve it. Use the existing ledger for any recount. The development packages in `local/validated/` and `local/rehearsal/` exercise live model inference and saved mode respectively on earlier data.
+
+**Keep all local builds private.** An inspector can read the scores, including withheld ones, and separate observation files. Cedar governs what the interface displays. Redistribution rights are **NOT VERIFIED**.
+
+## Phase 4 development preview
 
 Requires the approved private Phase 2 archive and Phase 3 freeze, a Chromium browser, Node 24 and the locked Python environment. The builder verifies the development snapshots, selected frozen sources and portable model against the local freeze. It does not train or fetch data.
 
@@ -13,7 +29,7 @@ uv run --locked --python 3.12 python -m http.server 8040 --bind 127.0.0.1 --dire
 
 Open [the local replay](http://127.0.0.1:8040/). Use the date selector and the slider’s arrow keys to move between issue hours within a day. Times are IST, including targets across midnight. Gaps stay unfilled. A missing issue or missing exact target makes the pair unavailable.
 
-- **Winter night** opens a 28 December 2024 development example. The previously discussed December 2025 case stays sealed.
+- **Winter night** opens a 28 December 2024 development example. The December 2025 case is outside this package.
 - **Random day** uses the lowest SHA-256 of `20261218/YYYY-MM-DD` among eligible non-opening IST dates in the tuning winter. It takes that date’s last eligible issue.
 - **Review case** opens the first of up to three ranked false negatives from the tuning winter, excluding abstentions. Rank by increasing probability and then UTC issue time, keeping one per IST date. The explanation follows the reveal.
 - **Abstention** opens the first withheld tuning issue.
@@ -23,7 +39,7 @@ Open [the local replay](http://127.0.0.1:8040/). Use the date selector and the s
 
 Commit runs the frozen scorer and binds the decision to the issue, run, model ID and input digest. The browser requests the exact reading separately on reveal. Reset or seek invalidates the receipt. Gaps and subsequent data never enter an earlier prediction. The historical receipt enforces sequencing within the app. Anyone inspecting a static build can read its assets, including the example selections.
 
-Phase 4 has no Cedar authorizer. All individual scores stay withheld. The adapter requires affirmative ReleaseModel and ShowForecast results with empty diagnostics and valid evidence. Tests use isolated fault and permit fixtures only. Production Cedar WASM, policy diagnostics and the final winter evaluation remain Phase 5 work.
+The Phase 4 package has no Cedar authorizer. All individual scores stay withheld. Use the Phase 5 packages above for real permits and denials.
 
 Keep `local/replay/` private. This build includes full development scrubbing and per-issue files. Redistribution rights are **NOT VERIFIED**. No part of this directory is approved for hosting or Git. See [data notes](../data.md) for the IEM archive and prior exploration.
 
@@ -32,9 +48,10 @@ Keep `local/replay/` private. This build includes full development scrubbing and
 Run after building locally. The browser suite uses Playwright with the installed browser, intercepting a root URL and a nested path to serve only local files. It checks the rendered comparison against the private Phase 1 receipt.
 
 ```powershell
-uv run --locked --python 3.12 pytest -q
+uv run --locked --python 3.12 --with playwright==1.66.0 pytest -q
 node --test .planning/spikes/001-whiteout-gate/cedar.test.cjs
-uv run --locked --python 3.12 --with playwright==1.66.0 pytest -q tests/browser_replay.py
+$env:WHITEOUT_SAVED='1'
+uv run --locked --python 3.12 --with playwright==1.66.0 pytest -q tests/browser_replay.py tests/browser_cedar.py
 ```
 
 The interface uses native HTML controls and SVG. Development and review were assisted by OpenAI Codex.
