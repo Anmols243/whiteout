@@ -1,0 +1,2 @@
+# Preserve the validated Archify export byte for byte.
+docs/architecture/whiteout.html -text whitespace=-blank-at-eol
