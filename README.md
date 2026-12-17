@@ -6,7 +6,7 @@ An airport-bound traveller can revisit one question. Would I have left earlier t
 
 ## Project status
 
-The repository currently holds design and research notes. Model results and the live application are pending. The replay is for retrospective research only.
+The development data audit reproduces the Phase 1 result. The final evaluation and live application are pending. The replay is for retrospective research only.
 
 - [Project documentation index](docs/PROJECT_DOCUMENTATION_INDEX.md)
 - [Current system design](docs/architecture/RFC-001-system-design.md)

@@ -16,6 +16,23 @@ The baseline uses IEM. Begin the [evaluation gate](planning/EVALUATION_GATE.md) 
 - For each valid issue observation at time `t`, match a valid observation from the same winter at exactly `t + 2h`. Skip absent target observations. Exactly 500 m is outside the positive class.
 - Mark the target positive when the matched observation is below 500 m. Mark persistence positive when the issue observation is below 500 m. Compare the two flags for each matched pair.
 
+## Reproduce the development audit
+
+Download the five development winters starting in 2020 through 2024 to
+`local/raw/vidp-YYYY.csv`. Use the accepted Phase 1 receipt at
+`local/evidence/phase-1.json`. The audit compares snapshot hashes, exact-pair
+counts and fold metrics against that receipt before writing the private ledger.
+
+```powershell
+uv run --locked --python 3.12 python -m whiteout audit --archive-dir local/raw
+uv run --locked --python 3.12 pytest -q
+```
+
+The audit writes `local/audit/development.json` with source URLs, UTC windows,
+snapshot timestamps, exclusions, embargo lengths and the aligned baseline ledger.
+Both development folds reproduced the Phase 1 **AMBIGUOUS** result. Leave the
+2025–26 archive sealed until the frozen evaluation.
+
 ## Prior research reference
 
 The earlier archive audit counted 4,453 raw reports across the three winters, including 494 reports below 500 m. After exact pairing, the 2025–26 persistence comparison contained the counts below.

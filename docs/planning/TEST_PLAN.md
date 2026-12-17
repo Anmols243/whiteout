@@ -1,6 +1,6 @@
 # Whiteout test plan
 
-**Status** · Planned. This repository currently contains documentation.
+**Status** · The development audit and Cedar feasibility probe have run locally. Release and hosted checks are planned.
 
 | Stage | Acceptance evidence |
 |---|---|
