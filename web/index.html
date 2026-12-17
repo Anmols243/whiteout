@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#09151f">
+  <title>Whiteout — Delhi airport visibility replay</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="model.js"></script>
+  <script defer src="replay.js"></script>
+  <script defer src="view.js"></script>
+</head>
+<body>
+  <header><div class="wrap mast">
+    <strong class="brand">
+      <svg viewBox="0 0 46 32" width="44" height="32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round">
+        <path d="M9 5h26M3 12h20m6 0h12M6 19h9m6 0h16M13 26h18"/>
+      </svg>Whiteout
+    </strong>
+    <span class="station">Delhi IGI <b>VIDP</b></span>
+    <span class="notice">Historical replay · No operational use</span>
+  </div></header>
+  <main class="wrap">
+    <h1>Would I have left earlier for Delhi airport that winter night?</h1>
+    <noscript>Enable JavaScript to run the historical replay.</noscript>
+    <p id="error" role="alert" hidden></p>
+    <nav aria-label="Replay scenes">
+      <button id="hero" disabled>Winter night</button>
+      <button id="random" disabled>Random day</button>
+      <button id="worst" disabled>Review case</button>
+      <button id="abstention" disabled>Abstention</button>
+      <a href="#comparison">Compare results</a>
+    </nav>
+    <div id="instrument">
+      <div class="work">
+        <section class="chart" aria-label="Visibility observations">
+          <div class="between">
+            <div>
+              <h2>Visibility at issue</h2>
+              <strong id="reading">—</strong>
+            </div>
+            <div class="when">
+              <span id="stage" role="status">Loading archive…</span>
+              <div id="issued"></div>
+            </div>
+          </div>
+          <svg id="plot" role="img" aria-label="Visibility history in metres" aria-describedby="description"></svg>
+          <p id="description" class="sr"></p>
+          <div class="key"><span>Observed</span><span>500 m threshold</span><span id="keyTarget">Future hidden</span></div>
+        </section>
+        <section class="decision" aria-label="Two-hour forecast">
+          <div class="between"><h2>Two hours later</h2>
+            <button id="reset" disabled>
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 3v6h6M3 9a7 7 0 1 1 1 5"/></svg>Reset
+            </button>
+          </div>
+          <p id="target"></p>
+          <div class="outcome" aria-live="polite">
+            <strong id="verdict">Below 500 m?</strong>
+            <p id="reason">Commit the forecast before you see the airport reading.</p>
+            <strong id="actual"></strong>
+          </div>
+          <button id="action" disabled>Commit forecast</button>
+          <details id="receipt" hidden><summary>Decision record</summary><dl></dl></details>
+        </section>
+      </div>
+      <div class="controls">
+        <label>Replay date<select id="day" disabled></select></label>
+        <div class="scrub">
+          <div class="between"><label for="time">Issue time</label><span id="gaps"></span></div>
+          <input id="time" type="range" min="0" max="23" step="1" disabled>
+          <div class="between" aria-hidden="true"><span id="start"></span><span id="end"></span></div>
+        </div>
+        <label>Hour in IST<select id="hour" disabled></select></label>
+      </div>
+    </div>
+    <p id="context"></p>
+    <section id="comparison" tabindex="-1">
+      <h2>How did the model compare?</h2>
+      <p><strong>Ambiguous.</strong> The first winter fell short of 95% score coverage. In the second, the model raised one more false alert than persistence.</p>
+      <p>Persistence assumes visibility stays on the same side of 500 m. These development checks used earlier models fitted separately for each winter. The frozen replay model has yet to face the final winter.</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Development results by winter">
+        <table>
+          <thead><tr><th scope="col">Winter</th><th scope="col">Persistence<br>false alerts (h)</th><th scope="col">Model<br>false alerts (h)</th><th scope="col">Score<br>coverage</th><th scope="col">Brier skill</th><th scope="col">95% interval<br>for skill</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">2023–24</th><td>52</td><td>42</td><td>94.66%</td><td>0.402</td><td>0.313 to 0.483</td></tr>
+            <tr><th scope="row">2024–25</th><td>40</td><td>41</td><td>96.77%</td><td>0.461</td><td>0.368 to 0.534</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>False alerts count hours when a low visibility alert was followed by a reading of 500 m or more at the target time. Coverage counts hours with a score before release checks.</p>
+      <p>Brier skill compares probability errors against calibrated persistence on matched hours. Zero means equal error. The intervals describe these winters only, using 2,000 paired UTC day resamples.</p>
+    </section>
+    <footer>Source — Iowa Environmental Mesonet, Delhi IGI METAR archive. All times shown in India Standard Time. The December 2025 case remains outside this replay.</footer>
+  </main>
+</body>
+</html>

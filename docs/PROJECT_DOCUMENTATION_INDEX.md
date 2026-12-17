@@ -1,6 +1,6 @@
 # Project documentation index
 
-Whiteout is in pre-build planning. The linked deployment, interface and test descriptions are planned.
+The development replay is available locally. Final evaluation, Cedar integration and hosting are pending. Earlier planning documents describe intended behaviour.
 
 | Document | Status |
 |---|---|
@@ -10,6 +10,7 @@ Whiteout is in pre-build planning. The linked deployment, interface and test des
 | [Product requirements](planning/PRD.md) | Replay scope and acceptance |
 | [Evaluation preregistration](planning/EVALUATION_GATE.md) | Approved split fallback, minimal Cedar probe, decision rules and replay behaviour |
 | [Frozen candidate](planning/FROZEN_CANDIDATE.md) | Calibration, browser parity and artifact hashes |
+| [Historical replay](planning/REPLAY.md) and [product context](../PRODUCT.md) | Private preview, controls, evidence and release boundaries |
 | [Roadmap](planning/ROADMAP.md) | Phases, hour budget and cuts |
 | [Test plan](planning/TEST_PLAN.md) | Planned verification |
 | [System design RFC](architecture/RFC-001-system-design.md) | Current browser and hosting architecture |
