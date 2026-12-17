@@ -8,6 +8,8 @@
 
 ## Construct the baseline
 
+NOAA’s Integrated Surface Database on AWS is a separate archive and possible secondary source. The baseline below uses IEM METAR observations. If a later run uses NOAA, record that provenance and verify units, station and timestamp agreement before comparing results. [NOAA archive on AWS](https://registry.opendata.aws/noaa-isd/)
+
 - Use the observed **prevailing visibility** in metres. Treat runway visual range and embedded forecast groups as separate report elements.
 - Use exact UTC hourly timestamps. Exclude off-hour records, invalid visibility and unresolved duplicate reports. Keep counts of all exclusions.
 - For each valid issue observation at time `t`, match a valid observation from the same winter at exactly `t + 2h`. Skip absent target observations. Exactly 500 m is outside the positive class.
