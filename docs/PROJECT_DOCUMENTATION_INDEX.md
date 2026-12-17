@@ -9,6 +9,7 @@ Whiteout is in pre-build planning. The linked deployment, interface and test des
 | [Data notes](data.md) | Archive provenance and persistence reference |
 | [Product requirements](planning/PRD.md) | Replay scope and acceptance |
 | [Evaluation preregistration](planning/EVALUATION_GATE.md) | Approved split fallback, minimal Cedar probe, decision rules and replay behaviour |
+| [Frozen candidate](planning/FROZEN_CANDIDATE.md) | Calibration, browser parity and artifact hashes |
 | [Roadmap](planning/ROADMAP.md) | Phases, hour budget and cuts |
 | [Test plan](planning/TEST_PLAN.md) | Planned verification |
 | [System design RFC](architecture/RFC-001-system-design.md) | Current browser and hosting architecture |

@@ -133,47 +133,67 @@ def require_classes(y):
         raise ValueError("Partition has fewer than 20 usable examples in a class")
 
 
-def candidate(fit, cal, plain=False):
-    x = tabular(fit, plain)
-    have = np.ones(len(x), dtype=bool) if plain else np.isfinite(x[:, 0])
-    require_classes(target(fit)[have])
-    fit_x = x[have].copy()
-    # Train-derived medians for the two optional meteorological inputs only.
-    medians = np.nanmedian(fit_x, axis=0)
-    if not np.all(np.isfinite(medians)):
-        raise ValueError("Undefined training medians")
-    fit_x = np.where(np.isnan(fit_x), medians, fit_x)
-    scale = StandardScaler().fit(fit_x)
-    model = LogisticRegression(C=1, max_iter=1000).fit(scale.transform(fit_x), target(fit)[have])
-    calibration_x = tabular(cal, plain)
-    usable = np.isfinite(calibration_x[:, 0])
-    require_classes(target(cal)[usable])
-    valid = np.where(np.isnan(calibration_x[usable]), medians, calibration_x[usable])
-    calibration = CalibratedClassifierCV(FrozenEstimator(model), method="sigmoid")
-    calibration.fit(scale.transform(valid), target(cal)[usable])
-    p = calibration.predict_proba(scale.transform(valid))[:, 1]
-    if not np.all(np.isfinite(p)) or np.ptp(p) <= 1e-12:
-        raise ValueError("Calibration is non-finite or constant")
+FIT_SEED = 20261218
 
-    def predict(rows):
-        raw = tabular(rows, plain)
+
+@dataclass(frozen=True)
+class FittedLogistic:
+    plain: bool
+    medians: np.ndarray
+    scaler: StandardScaler
+    estimator: LogisticRegression
+    calibrator: CalibratedClassifierCV
+    range_indices: tuple[int, ...]
+    lower: np.ndarray
+    upper: np.ndarray
+
+    def predict(self, rows):
+        raw = tabular(rows, self.plain)
         present = np.isfinite(raw[:, 0])
         probabilities = np.full(len(raw), np.nan)
         in_range = present.copy()
-        if not np.any(present):
-            return probabilities, in_range
-        filled = np.where(np.isnan(raw[present]), medians, raw[present])
-        probabilities[present] = calibration.predict_proba(scale.transform(filled))[:, 1]
-        if not np.all(np.isfinite(probabilities[present]) & (probabilities[present] >= 0)
-                      & (probabilities[present] <= 1)):
-            raise ValueError("Invalid candidate scores")
-        indices = [0] if plain else RANGE_FEATURES
-        fit_raw = x[have][:, indices]
-        low, high = np.nanmin(fit_raw, axis=0), np.nanmax(fit_raw, axis=0)
-        in_range[present] = ((filled[:, indices] >= low) & (filled[:, indices] <= high)).all(axis=1)
+        if np.any(present):
+            filled = np.where(np.isnan(raw[present]), self.medians, raw[present])
+            predicted = self.calibrator.predict_proba(self.scaler.transform(filled))[:, 1]
+            if not np.all(np.isfinite(predicted) & (predicted >= 0) & (predicted <= 1)):
+                raise ValueError("Invalid candidate scores")
+            probabilities[present] = predicted
+            selected = filled[:, self.range_indices]
+            in_range[present] = ((selected >= self.lower) & (selected <= self.upper)).all(axis=1)
         return probabilities, in_range
 
-    return predict
+
+def fit_logistic(fit, cal, plain=False):
+    x = tabular(fit, plain)
+    have = np.isfinite(x[:, 0])
+    require_classes(target(fit)[have])
+    observed = x[have]
+    # The two optional meteorological predictors use only fit-period medians.
+    medians = np.nanmedian(observed, axis=0)
+    if not np.all(np.isfinite(medians)):
+        raise ValueError("Undefined training medians")
+    fit_x = np.where(np.isnan(observed), medians, observed)
+    scaler = StandardScaler().fit(fit_x)
+    model = LogisticRegression(C=1, max_iter=1000, random_state=FIT_SEED)
+    model.fit(scaler.transform(fit_x), target(fit)[have])
+    calibration_x = tabular(cal, plain)
+    usable = np.isfinite(calibration_x[:, 0])
+    require_classes(target(cal)[usable])
+    prepared = np.where(np.isnan(calibration_x[usable]), medians, calibration_x[usable])
+    scaled = scaler.transform(prepared)
+    calibrator = CalibratedClassifierCV(FrozenEstimator(model), method="sigmoid")
+    calibrator.fit(scaled, target(cal)[usable])
+    p = calibrator.predict_proba(scaled)[:, 1]
+    if not np.all(np.isfinite(p)) or np.ptp(p) <= 1e-12:
+        raise ValueError("Calibration is non-finite or constant")
+    indices = (0,) if plain else tuple(RANGE_FEATURES)
+    selected = observed[:, indices]
+    return FittedLogistic(plain, medians, scaler, model, calibrator, indices,
+                          np.nanmin(selected, axis=0), np.nanmax(selected, axis=0))
+
+
+def candidate(fit, cal, plain=False):
+    return fit_logistic(fit, cal, plain).predict
 
 
 def empirical(cal, key):

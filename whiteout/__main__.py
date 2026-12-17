@@ -6,8 +6,10 @@ import json
 import sys
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from subprocess import SubprocessError
 
 from .audit import development_audit
+from .train import freeze_candidate
 
 
 def main():
@@ -17,7 +19,24 @@ def main():
     audit.add_argument("--archive-dir", type=Path, default=Path("local/audit/remeasured"))
     audit.add_argument("--phase-one", type=Path, default=Path("local/evidence/phase-1.json"))
     audit.add_argument("--output", type=Path, default=Path("local/audit"))
+    train = subcommands.add_parser("train", help="freeze the verified development-only browser candidate")
+    train.add_argument("--archive-dir", type=Path, default=Path("local/audit/remeasured"))
+    train.add_argument("--phase-one", type=Path, default=Path("local/evidence/phase-1.json"))
+    train.add_argument("--audit-record", type=Path, default=Path("local/audit/development.json"))
+    train.add_argument("--output", type=Path, default=Path("local/models/whiteout-v1"))
     args = parser.parse_args()
+
+    if args.command == "train":
+        try:
+            record = freeze_candidate(args.archive_dir, args.phase_one, args.audit_record, args.output)
+        except (OSError, ValueError, KeyError, csv.Error, SubprocessError) as exc:
+            print(f"Freeze stopped: {exc}", file=sys.stderr)
+            return 1
+        parity = record["browser_parity"]
+        print(f"Frozen model {record['model_id']}")
+        print(f"Browser matched {parity['cases']:,} rows, max error {parity['max_error']:.3g}")
+        print(f"Freeze record: {args.output / 'freeze.json'}")
+        return 0
 
     try:
         result = development_audit(args.archive_dir, args.phase_one)
