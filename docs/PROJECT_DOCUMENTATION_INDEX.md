@@ -1,6 +1,6 @@
 # Project documentation index
 
-The final winter evaluation, private research replay and four-scene release candidate are available locally. The gate remains AMBIGUOUS. Hosting is pending. Earlier planning documents describe intended behaviour.
+The four-scene release runs on GitHub Pages. The final winter evaluation is documented here and the full research replay stays local. The gate remains AMBIGUOUS. [Live replay](https://anmols243.github.io/whiteout/)
 
 | Document | Status |
 |---|---|
@@ -18,7 +18,7 @@ The final winter evaluation, private research replay and four-scene release cand
 | [System design RFC](architecture/RFC-001-system-design.md) | Current browser and hosting architecture |
 | [Threat model](architecture/THREAT_MODEL.md) | Planned controls and public asset boundaries |
 | [Stack ADR](adr/001-tech-stack-selection.md) and [ADR template](adr/000-template.md) | Decision and trade-offs |
-| [Runbook](ops/RUNBOOK.md) | Planned release, fallback and rollback |
+| [Runbook](ops/RUNBOOK.md) | Live deployment, verification and rollback procedure |
 | API specification and database schema | N/A · Static hosting and local evaluation |
 | Environment example | N/A · No application secrets or runtime environment configuration planned |
 | Licence | Pending Anmol’s choice |

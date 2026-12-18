@@ -1,6 +1,6 @@
 # Whiteout
 
-Whiteout is a planned, hosted forecasting instrument for Winter Hacks 2026 by Monolith builders. It uses archived Delhi IGI airport weather reports to estimate the probability that prevailing visibility will be below **500 metres exactly two hours after the issue time**.
+Whiteout is a historical forecasting replay for Winter Hacks 2026 by Monolith builders. It uses archived Delhi IGI airport weather reports to estimate the probability that prevailing visibility will be below **500 metres exactly two hours after the issue time**. [Open the live replay](https://anmols243.github.io/whiteout/)
 
 An airport-bound traveller can revisit one question. Would I have left earlier that winter night? This is a historical experiment with no travel or flight advice. The replay is designed to record a forecast or abstention before revealing the observed outcome. The first replay starts at **23:30 IST on 28 December 2025**, when VIDP reported **600 m**. At **01:30 IST on 29 December**, the two-hour target was **250 m**.
 
@@ -38,9 +38,9 @@ uv run --locked --python 3.12 --with playwright==1.66.0 pytest -q release/test_r
 
 The research workspace can use `uv run --locked --python 3.12 python tools/recount.py` to compare a temporary recount with the saved replay. The replay guide documents the option for the Phase 6 Windows checkout. [Research replay and verification](docs/planning/REPLAY.md)
 
-## AWS integration
+## Cedar and hosting
 
-Cedar WASM authorises model release against frozen validation evidence and checks each forecast in the browser before display. A denial, evaluator failure or missing required observation withholds the forecast in the interface. Visitors can inspect all hosted assets. AWS Amplify Hosting is the planned host, with GitHub Pages as the fallback. [Cedar](https://docs.cedarpolicy.com/auth/authorization.html) · [Amplify Hosting](https://docs.aws.amazon.com/amplify/latest/userguide/manual-deploys.html)
+Cedar WASM authorises model release against frozen validation evidence and checks each saved forecast in the browser before display. A denial, evaluator failure or missing required observation withholds the forecast in the interface. Visitors can inspect all hosted assets. GitHub Pages serves the verified static build. [Cedar](https://docs.cedarpolicy.com/auth/authorization.html) · [Deployment record](docs/ops/RUNBOOK.md)
 
 ## Evaluation
 

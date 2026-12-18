@@ -1,6 +1,6 @@
 # RFC 001 · Hosted historical replay
 
-**Status** · Planned
+**Status** · Deployed on GitHub Pages. [Deployment record](../ops/RUNBOOK.md)
 
 ```mermaid
 flowchart LR
@@ -11,7 +11,7 @@ flowchart LR
     E --> V[Validation record and evaluation summary]
     M --> H[Static release bundle]
     V --> H
-    H --> W[Browser replay via Amplify or Pages]
+    H --> W[Browser replay via GitHub Pages]
     W --> C[Cedar WASM]
     C --> S[Seal forecast or refusal]
     S --> T[Reveal archived target]
