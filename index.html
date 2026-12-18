@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#09151f">
+  <title>Whiteout — Delhi airport visibility replay</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="release.css">
+  <script defer src="cedar.js"></script>
+  <script defer src="replay.js"></script>
+  <script defer src="view.js"></script>
+</head>
+<body>
+  <header><div class="wrap mast">
+    <strong class="brand">
+      <svg viewBox="0 0 46 32" width="44" height="32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round">
+        <path d="M9 5h26M3 12h20m6 0h12M6 19h9m6 0h16M13 26h18"/>
+      </svg>Whiteout
+    </strong>
+    <span class="station">Delhi IGI <b>VIDP</b></span>
+    <span class="notice">Historical replay · No operational use</span>
+  </div></header>
+  <main class="wrap">
+    <h1>Would I have left earlier for Delhi airport that winter night?</h1>
+    <noscript>Enable JavaScript to run the historical replay.</noscript>
+    <p id="error" role="alert" hidden></p>
+    <nav aria-label="Replay scenes">
+      <button id="hero" disabled>Winter night</button>
+      <button id="random" disabled>Seeded random day</button>
+      <button id="worst" disabled>Review case</button>
+      <button id="abstention" disabled>Abstention</button>
+      <a href="#comparison">Compare results</a>
+    </nav>
+    <div id="instrument">
+      <div class="work">
+        <section class="chart" aria-label="Visibility observations">
+          <div class="between">
+            <div>
+              <h2>Visibility at issue</h2>
+              <strong id="reading">—</strong>
+            </div>
+            <div class="when">
+              <span id="stage" role="status">Loading archive…</span>
+              <div id="issued"></div>
+            </div>
+          </div>
+          <svg id="plot" role="img" aria-label="Visibility history in metres" aria-describedby="description"></svg>
+          <p id="description" class="sr"></p>
+          <div class="key"><span>Observed</span><span>500 m threshold</span><span id="keyTarget">Future hidden</span></div>
+        </section>
+        <section class="decision" aria-label="Two-hour forecast">
+          <div class="between"><h2>Two hours later</h2>
+            <button id="reset" disabled>
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 3v6h6M3 9a7 7 0 1 1 1 5"/></svg>Reset
+            </button>
+          </div>
+          <p id="target"></p>
+          <div class="outcome" aria-live="polite">
+            <strong id="verdict">Below 500 m?</strong>
+            <p id="reason">Commit the forecast before you see the airport reading.</p>
+            <strong id="actual"></strong>
+          </div>
+          <button id="action" disabled>Commit forecast</button>
+          <div id="policy" hidden aria-live="polite"></div>
+          <details id="sandbox" hidden>
+            <summary>Try a stricter Cedar rule</summary>
+            <p>Sandbox only. The recorded decision stays fixed.</p>
+            <label>Minimum bin support
+              <input type="number" id="minimum" min="31" max="9999" step="1" required>
+            </label>
+            <code id="extra"></code>
+            <button id="apply">Run sandbox</button>
+            <p id="sandbox-result" role="status"></p>
+          </details>
+          <details id="receipt" hidden><summary>Decision record</summary><dl></dl></details>
+        </section>
+      </div>
+    </div>
+    <p id="context"></p>
+    <section id="comparison" tabindex="-1" aria-labelledby="results-heading">
+      <h2 id="results-heading">What did the 2025–26 winter show?</h2>
+      <p class="result-lead"><strong>35.26% Brier skill</strong> versus calibrated persistence
+        <span>95% interval 18.90% to 46.48%</span>
+      </p>
+      <p>Brier loss was 0.0312 for Whiteout and 0.0482 for calibrated persistence across 1,333 matched
+        scores. Lower loss means better probability forecasts. A Brier skill of zero means equal loss.</p>
+      <p><strong>Detection evidence was ambiguous.</strong> Full recall was 66.67% (84 of 126 low targets,
+        95% interval 51.40% to 78.26%) for Whiteout and 65.08% (82 of 126, 53.84% to 73.29%) for
+        persistence. The paired difference was +1.59 percentage points (−13.34 to +13.68).
+        The interval includes zero.</p>
+      <div class="result-grid">
+        <section aria-labelledby="onset-heading">
+          <h3 id="onset-heading">Onset detection</h3>
+          <p>Whiteout flagged 10 of 22 onsets (45.45% recall, 95% interval 23.81% to 66.67%).
+            Persistence flagged 3 of 22.</p>
+          <p>10 of 40 Whiteout onset alerts were correct (25.00% precision, 95% interval 12.49% to
+            41.67%). An onset requires reported visibility of at least 500 m at the intervening hour.</p>
+        </section>
+        <section aria-labelledby="budget-heading">
+          <h3 id="budget-heading">False-alert hours</h3>
+          <dl class="budget">
+            <div><dt>All 1,424 eligible pairs</dt><dd>Whiteout 40 · Persistence 45</dd></div>
+            <div><dt>1,333 pairs with finite Whiteout scores</dt><dd>Whiteout 40 · Persistence 37</dd></div>
+          </dl>
+          <p>Persistence repeats the issue-time below-500 m flag. The alert cutoff stayed fixed for both counts.
+            The second count excludes the 91 pairs with missing scores.</p>
+        </section>
+      </div>
+      <p><strong>Coverage.</strong> Whiteout scored 1,333 of 1,424 eligible pairs (93.61%, 95% interval
+        90.84% to 95.92%) and released 1,304 (91.57%, 87.98% to 94.70%). The 17 withheld low targets
+        count as misses in full recall.</p>
+      <details class="calibration">
+        <summary>Calibration by forecast bin</summary>
+        <p>Mean forecasts and observed rates of visibility below 500 m across 1,333 finite scores.
+          Parentheses give 95% intervals.</p>
+        <ul>
+          <li>0–99 permille · Mean forecast 0.42% (0.30% to 0.53%) · Observed 0.71% (0.18% to 1.42%), 8/1,128.</li>
+          <li>100–299 permille · Mean forecast 18.39% (16.95% to 19.91%) · Observed 20.29% (8.47% to 32.43%), 14/69.</li>
+          <li>300–1,000 permille · Mean forecast 67.90% (60.95% to 73.36%) · Observed 64.71% (51.03% to 75.50%), 88/136.</li>
+        </ul>
+      </details>
+      <p>The descriptive intervals use 2,000 paired UTC issue-day bootstrap draws from this winter.
+        The results use saved decisions from the previously explored December 2025–January 2026 archive.</p>
+    </section>
+    <footer>
+      <p>Visibility excerpts from the Iowa Environmental Mesonet archive for Delhi IGI (VIDP).
+        Times are shown in India Standard Time.
+        <a href="https://mesonet.agron.iastate.edu/request/download.phtml">Source archive</a> ·
+        <a href="https://mesonet.agron.iastate.edu/disclaimer.php">Source terms</a> ·
+        <a href="licenses/Cedar-Attribution.txt">Cedar notices</a></p>
+    </footer>
+  </main>
+</body>
+</html>
