@@ -1,34 +1,35 @@
 # Whiteout
 
-Whiteout is a historical forecasting replay for Winter Hacks 2026 by Monolith builders. It uses archived Delhi IGI airport weather reports to estimate the probability that prevailing visibility will be below **500 metres exactly two hours after the issue time**. [Open the live replay](https://anmols243.github.io/whiteout/)
+Whiteout is a historical forecasting replay for airport-bound travellers, built by Monolith builders for Winter Hacks 2026. It uses archived Delhi IGI airport weather reports to estimate the probability that prevailing visibility will be below **500 metres exactly two hours after the issue time**. [Open the live replay on GitHub Pages](https://anmols243.github.io/whiteout/)
 
-An airport-bound traveller can revisit one question. Would I have left earlier that winter night? This is a historical experiment with no travel or flight advice. The replay is designed to record a forecast or abstention before revealing the observed outcome. The first replay starts at **23:30 IST on 28 December 2025**, when VIDP reported **600 m**. At **01:30 IST on 29 December**, the two-hour target was **250 m**.
+Would I have left earlier for Delhi airport that winter night? Commit a forecast or abstention, inspect the Cedar decision, then reveal the observed outcome. The first replay starts at **23:30 IST on 28 December 2025**, when VIDP reported **600 m**. At **01:30 IST on 29 December**, the two-hour target was **250 m**. Whiteout is for historical research only.
 
 ## Project status
 
-The 2025–26 holdout showed **35.26% Brier skill** against calibrated persistence on 1,333 paired probability scores (95% interval 18.90% to 46.48%). Brier skill measures the reduction in mean squared probability error. The detection gate remains **AMBIGUOUS**. [Final winter scorecard](reports/scorecard.md)
+The frozen 2025–26 evaluation showed **35.26% Brier skill** against calibrated persistence on 1,333 paired probability scores (95% interval 18.90% to 46.48%). Brier skill measures the reduction in mean squared probability error. The detection gate remains **AMBIGUOUS**. [Final winter scorecard](reports/scorecard.md)
 
 - [Project documentation index](docs/PROJECT_DOCUMENTATION_INDEX.md)
 - [Current system design](docs/architecture/RFC-001-system-design.md)
-- [Data and baseline reproduction notes](docs/data.md) · archive settings, pairing rules and prior counts.
+- [Data and baseline reproduction notes](docs/data.md)
+- [Competition write-up](docs/submission.md)
 
 ## Build and preview
 
-Run from a clean checkout of the Phase 6 release candidate with Python 3.12. The build uses the Python standard library and includes a pinned Cedar WASM runtime. It uses the committed scene extracts and saved model decisions.
+Run these PowerShell commands from the repository root with `uv` and Python 3.12. The build uses the Python standard library, the vendored Cedar WASM runtime, and the committed scene extracts and saved decisions. This builds the same four-scene replay as the hosted release from tracked inputs alone.
 
 ```powershell
-$preview = New-Item -ItemType Directory -Path ("local/preview-" + [guid]::NewGuid())
+$preview = New-Item -ItemType Directory -Path (Join-Path ([System.IO.Path]::GetTempPath()) ('whiteout-preview-' + [guid]::NewGuid()))
 $zip = Join-Path $preview.FullName 'whiteout.zip'
-python release/build.py $zip
+uv run --no-project --python 3.12 python release/build.py $zip
 if ($LASTEXITCODE) { throw 'Release build failed' }
-python release/build.py $zip --verify
+uv run --no-project --python 3.12 python release/build.py $zip --verify
 if ($LASTEXITCODE) { throw 'Release verification failed' }
-python -m zipfile -e $zip (Join-Path $preview.FullName 'site')
+uv run --no-project --python 3.12 python -m zipfile -e $zip (Join-Path $preview.FullName 'site')
 if ($LASTEXITCODE) { throw 'Release extraction failed' }
-python -m http.server 8040 --bind 127.0.0.1 --directory (Join-Path $preview.FullName 'site')
+uv run --no-project --python 3.12 python -m http.server 8040 --bind 127.0.0.1 --directory (Join-Path $preview.FullName 'site')
 ```
 
-Open [the local preview](http://127.0.0.1:8040/). Start with the winter night, commit the forecast, and reveal the exact two-hour observation. Try the missing-history refusal, seeded day and worst issued miss. The replay uses four selected scenes. Full-winter scrubbing and the source archive stay in the private research workspace. [Release asset register](docs/ops/RELEASE_ASSETS.md)
+Open [the local preview](http://127.0.0.1:8040/). Choose **Winter night**, click **Commit forecast**, then **Reveal actual**. Try **Abstention**, **Random day**, or **Review case** to see the missing-history refusal, seeded day, and worst issued miss. The full-winter replay and source archive stay in the private research workspace. [Release asset register](docs/ops/RELEASE_ASSETS.md)
 
 Run the standalone ZIP and browser checks from the same checkout. The browser tests require an installed Chromium browser or Microsoft Edge.
 
@@ -36,16 +37,33 @@ Run the standalone ZIP and browser checks from the same checkout. The browser te
 uv run --locked --python 3.12 --with playwright==1.66.0 pytest -q release/test_replay.py release/browser_replay.py
 ```
 
-The research workspace can use `uv run --locked --python 3.12 python tools/recount.py` to compare a temporary recount with the saved replay. The replay guide documents the option for the Phase 6 Windows checkout. [Research replay and verification](docs/planning/REPLAY.md)
+The research workspace can use `uv run --locked --python 3.12 python tools/recount.py` to compare a temporary recount against the saved evidence. The full evaluation requires the original private snapshots and receipts. The replay guide describes the recount and the mixed-line-ending option for the recorded Windows checkout. [Research replay and verification](docs/planning/REPLAY.md)
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| [`whiteout/`](whiteout/) and [`tools/recount.py`](tools/recount.py) | Archive parsing, features, training, evaluation and a read-only recount |
+| [`policy/`](policy/) and [`web/`](web/) | Cedar policy and Node adapter, plus the static browser interface |
+| [`release/`](release/) | Reproducible ZIP builder, curated scenes, frozen bundles, Cedar WASM and release checks |
+| [`tests/`](tests/) | Research pipeline, policy and replay tests |
+| [`docs/`](docs/) and [`reports/`](reports/) | Project documentation and aggregate evaluation evidence |
 
 ## Cedar and hosting
 
-Cedar WASM authorises model release against frozen validation evidence and checks each saved forecast in the browser before display. A denial, evaluator failure or missing required observation withholds the forecast in the interface. Visitors can inspect all hosted assets. GitHub Pages serves the verified static build. [Cedar](https://docs.cedarpolicy.com/auth/authorization.html) · [Deployment record](docs/ops/RUNBOOK.md)
+Cedar WASM runs `ReleaseModel` and `ShowForecast` in the browser before the interface displays a saved forecast. Both decisions must allow without diagnostic errors. On denial the interface gives the reason and leaves the probability blank. The sandbox lets visitors raise the minimum supporting sample count and see a separate policy decision. Hosted assets are publicly inspectable. [Deployment record](docs/ops/RUNBOOK.md#live-deployment-on-2026-12-18)
 
 ## Evaluation
 
 The alert reference is **persistence**. It predicts below 500 m at the target hour whenever the issue-hour visibility is already below 500 m. The paired recall difference was +1.59 percentage points (95% interval −13.34 to +13.68). Whiteout caught 10 of 22 evaluable onsets (95% recall interval 23.81% to 66.67%), with 10 correct among 40 onset-subset alerts (95% precision interval 12.49% to 41.67%). Seventeen withheld positives count as misses. [Final winter scorecard](reports/scorecard.md)
 
-The evaluation fixed the cutoff on earlier winters. Full-cohort false-alert hours were 40 for Whiteout and 45 for persistence. On hours with a finite Whiteout score they were 40 and 37. The replay includes the December example selected during exploration and a recorded miss. [Evaluation protocol](docs/planning/EVALUATION_GATE.md)
+The evaluation fixed the cutoff on earlier winters. Across 1,424 eligible pairs, false-alert hours were 40 for Whiteout and 45 for persistence. On the 1,333 pairs with a finite Whiteout score they were 40 and 37. The 2025–26 archive had already been explored and the December example was selected before the single frozen evaluation. [Evaluation protocol](docs/planning/EVALUATION_GATE.md)
 
-OpenAI Codex assisted with archive research, implementation, tests and documentation.
+## Credits and licensing
+
+- The observations come from the Iowa Environmental Mesonet at Iowa State University, using the VIDP METAR archive. The replay includes small attributed numeric excerpts. [Source and query](docs/data.md) · [IEM usage policy](https://mesonet.agron.iastate.edu/disclaimer.php)
+- The release bundles Cedar WASM 4.16.0 under Apache License 2.0. [Apache 2.0 text](release/vendor/Apache-2.0.txt) · [Cedar contributors notice](release/vendor/CEDAR-NOTICE.txt) · [Distribution notice](release/vendor/NOTICE.txt)
+- NumPy and scikit-learn support the research pipeline. pytest and Playwright support tests. The repository pins the research dependencies with `uv`. [Python dependencies](pyproject.toml)
+- Anmol set the research scope and approved the evaluation protocol and curated public release. OpenAI Codex assisted with archive research, implementation, testing, review and documentation.
+
+The licence for reusing Whiteout's project code and assets is pending the project owner's choice. See the [contribution guide](CONTRIBUTING.md) for the repository workflow.

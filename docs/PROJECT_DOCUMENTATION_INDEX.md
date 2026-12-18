@@ -4,18 +4,19 @@ The four-scene release runs on GitHub Pages. The final winter evaluation is docu
 
 | Document | Status |
 |---|---|
-| [README](../README.md) | Overview, status and AWS roles |
+| [README](../README.md) | Overview, reproducible preview, Cedar and hosting |
 | [Contributing](../CONTRIBUTING.md) | Commit and publication workflow |
 | [Data notes](data.md) | Archive provenance and persistence reference |
 | [Product requirements](planning/PRD.md) | Replay scope and acceptance |
 | [Evaluation preregistration](planning/EVALUATION_GATE.md) | Approved split fallback, minimal Cedar probe, decision rules and replay behaviour |
 | [Frozen candidate](planning/FROZEN_CANDIDATE.md) | Calibration, browser parity and artifact hashes |
 | [Final winter scorecard](../reports/scorecard.md) | Counts, uncertainty, calibration, hourly coverage, policy decisions and reconciliation |
+| [Hackathon write-up](submission.md) | Submission draft and evidence links |
 | [Release asset register](ops/RELEASE_ASSETS.md) | Candidate contents, redistribution basis and private exclusions |
 | [Historical replay](planning/REPLAY.md) and [product context](../PRODUCT.md) | Private preview, controls, evidence and release boundaries |
 | [Roadmap](planning/ROADMAP.md) | Phases, hour budget and cuts |
 | [Test plan](planning/TEST_PLAN.md) | Planned verification |
-| [System design RFC](architecture/RFC-001-system-design.md) | Current browser and hosting architecture |
+| [System design RFC](architecture/RFC-001-system-design.md) and [release data flow](architecture/whiteout-release.html) | Current browser and hosting architecture |
 | [Threat model](architecture/THREAT_MODEL.md) | Planned controls and public asset boundaries |
 | [Stack ADR](adr/001-tech-stack-selection.md) and [ADR template](adr/000-template.md) | Decision and trade-offs |
 | [Runbook](ops/RUNBOOK.md) | Live deployment, verification and rollback procedure |
