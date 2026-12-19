@@ -46,7 +46,7 @@ uv run --locked --python 3.12 --with playwright==1.66.0 pytest -q -rs release/te
 
 The policy tests stage the checked-in Cedar adapter with the npm-locked WASM runtime and exercise real authorizations with synthetic inputs. The packaged browser tests exercise the shipped replay and ledger panel. Pytest reports explicit skips for private development snapshot comparisons, the private baseline freeze check, and browser parity over the full private development replay. [Private research checks](docs/planning/REPLAY.md#private-research-checks)
 
-The research workspace can use `uv run --locked --python 3.12 python tools/recount.py` to compare a temporary recount against the saved evidence. The full evaluation requires the original private snapshots and receipts. The replay guide describes the recount and the mixed-line-ending option for the recorded Windows checkout. [Research replay and verification](docs/planning/REPLAY.md)
+Use the [public reproduction guide](docs/data.md#reproduce-the-published-202526-evaluation) to verify the published headline from the original IEM query. The private recount of the original ledger requires the archived sealed source tree and private evidence. Running it from current `main` fails the sealed-source check because the release and test files have changed. [Private recount requirements](docs/planning/REPLAY.md#final-winter--private-preview)
 
 ## Repository layout
 

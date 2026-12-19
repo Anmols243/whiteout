@@ -21,7 +21,10 @@ const fog = (t, temp) => [line(t - 3 * HOUR, "1200", temp), line(t - 2 * HOUR, "
 
 async function build() {
   const today = Math.floor((now - 40 * 60000) / HOUR) * HOUR;
-  const d2 = today - 24 * HOUR, d3 = today - 48 * HOUR;
+  const day = 24 * HOUR;
+  const d2 = today - day;
+  // The frozen model uses issue hour. This fog input alerts at 18:00 UTC.
+  const d3 = Math.floor(today / day) * day - 2 * day + 18 * HOUR;
   let ledger = null;
   // Day 3: released alert, verified as a false alert (target 900 m).
   ({ ledger } = await run(ledger, d3, { frozen, fetchText: source(fog(d3)), nowMs: d3 + 40 * 60000 }));

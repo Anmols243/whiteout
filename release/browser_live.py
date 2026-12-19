@@ -3,7 +3,6 @@
 import json
 import shutil
 import subprocess
-import time
 import zipfile
 from datetime import datetime, timedelta
 from functools import partial
@@ -21,6 +20,9 @@ from whiteout.export import _browser_path
 ROOT = Path(__file__).resolve().parents[1]
 CEDAR = ROOT / "live/node_modules/@cedar-policy/cedar-wasm"
 pytestmark = pytest.mark.skipif(not CEDAR.is_dir(), reason="run npm ci in live/ first")
+# At 23:00 UTC the standard fog input releases a non-alert. The older
+# false-alert scene must still be present in this ledger.
+FIXTURE_NOW = datetime.fromisoformat("2026-12-19T23:45:00+00:00")
 
 
 @pytest.fixture(scope="module")
@@ -31,7 +33,8 @@ def site(tmp_path_factory):
         bundle.extractall(folder / "site")
     (folder / "site/live").mkdir()
     fixtures = folder / "fixtures"
-    subprocess.run(["node", str(ROOT / "live/test/make-fixtures.cjs"), str(fixtures), str(int(time.time() * 1000))],
+    subprocess.run(["node", str(ROOT / "live/test/make-fixtures.cjs"), str(fixtures),
+                    str(int(FIXTURE_NOW.timestamp() * 1000))],
                    check=True, timeout=120)
     handler = partial(QuietHandler, directory=folder / "site")
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
@@ -83,6 +86,7 @@ def test_live_panel_keeps_newest_issue_first_after_a_late_append(browser, site):
     stamp = f"{newest.day} {newest:%b}, {newest:%H:%M} IST"
     page = browser.new_page()
     try:
+        page.clock.set_fixed_time(FIXTURE_NOW)
         page.goto(url)
         expect(page.locator("#today-latest h3")).to_contain_text(stamp)
         expect(page.locator("#ledger-rows tr").first.get_by_role("rowheader")).to_have_text(stamp)
@@ -101,6 +105,7 @@ def test_live_panel_state(browser, site, fixture, width):
     page = browser.new_page(viewport={"width": width, "height": 860}, is_mobile=width == 375, has_touch=width == 375)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
+    page.clock.set_fixed_time(FIXTURE_NOW)
     page.goto(url)
     state, text = STATES[fixture]
     card = page.locator("#today-latest")

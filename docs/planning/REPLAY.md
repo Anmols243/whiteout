@@ -18,9 +18,11 @@ Saved mode reads a frozen score from the ledger export. It contains no model sco
 
 The final run lock is consumed. Preserve it. Use the existing ledger for any recount. The development packages in `local/validated/` and `local/rehearsal/` exercise live model inference and saved mode respectively on earlier data.
 
-For a read-only recount, run `uv run --locked --python 3.12 python tools/recount.py`. It verifies the protocol, model and freeze hashes and checks the scorecard and replay in temporary storage. The strict check accepts exact bytes or a line-ending conversion that reproduces the recorded source digest.
+The private read-only recount tool (`tools/recount.py`) verifies the protocol, model and freeze hashes and checks the scorecard and replay in temporary storage. It requires the source tree sealed at commit `87d908385ff1546ba64379f14970a03fe2d73586`, plus the original private snapshot, ledger, freeze, Cedar runtime and replay. The strict check accepts exact bytes or a line-ending conversion that reproduces the recorded source digest.
 
-The Phase 6 Windows checkout converted three sources with mixed line endings. For that checkout, add `--verify-mixed-checkout` to verify those files against their exact content in the sealed Git commit after CRLF normalization. This option is bound to the recorded 2025–26 protocol and prints every file whose original line-ending pattern could not be verified. The numeric evidence, model, policy and runtime still require exact digest matches.
+Current `main` includes later release and test changes. The recount rejects that source tree with `Frozen source content differs for tests/browser_cedar.py`. Keep the sealed manifest as the record of the original run. Use the public reproduction command above for current checkouts.
+
+The Phase 6 Windows checkout converted three sources with mixed line endings. The `--verify-mixed-checkout` option is bound to the recorded 2025–26 protocol and accepts only the sealed Git content for those files after CRLF normalization. It prints every file whose original line-ending pattern could not be verified. The numeric evidence, model, policy and runtime still require exact digest matches.
 
 **Avoid the legacy `python -m whiteout recount` command.** It can overwrite the private replay before the policy and scorecard checks finish.
 
