@@ -7,84 +7,154 @@
   const day = format({ day: "numeric", month: "short", year: "numeric" });
   const time = format({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   const stamp = ms => day.format(ms) + ", " + time.format(ms) + " IST";
+  const H = 3600000;
   const metres = point => {
     if (point.metres === null) return "Missing";
     if (point.low) return "<50 m";
     return (point.high ? "≥" : "") + point.metres.toLocaleString("en-GB") + " m";
   };
+  const percent = p => p < .001 ? "<0.1" : p > .999 ? ">99.9" : (100 * p).toFixed(1);
+
+  // Motion layer. Every animation goes through here and nothing animates
+  // when the reader asks for reduced motion: final states land instantly.
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const engine = () => (!still.matches && window.Motion) || null;
+  const ease = [.16, 1, .3, 1];
+  const motion = {
+    flap(node, value) {
+      const m = engine();
+      node.replaceChildren(...Array.from(value, c => Object.assign(document.createElement("span"), { textContent: c })));
+      if (m) m.animate(node.children, { rotateX: [-90, 0], opacity: [0, 1] }, { duration: .32, delay: m.stagger(.018), ease });
+    },
+    flip(node) { const m = engine(); if (m) m.animate(node, { rotateX: [-90, 0], opacity: [0, 1] }, { duration: .34, ease }); },
+    rows(nodes) { const m = engine(); if (m && nodes.length) m.animate(nodes, { rotateX: [90, 0], opacity: [0, 1] }, { duration: .34, delay: m.stagger(.14), ease }); },
+    meter(fill, value) {
+      fill.style.transform = "scaleX(" + value + ")";
+      const m = engine();
+      if (m) m.animate(fill, { scaleX: [0, value] }, { type: "spring", bounce: 0, duration: .8 });
+    },
+    draw(path) {
+      const m = engine();
+      if (!m) return;
+      const length = path.getTotalLength();
+      path.style.strokeDasharray = length;
+      m.animate(path, { strokeDashoffset: [length, 0] }, { duration: 1.1, ease })
+        .then(() => { path.style.strokeDasharray = path.style.strokeDashoffset = ""; });
+    },
+    lift(veil, mark) {
+      const m = engine();
+      if (!m) { veil?.remove(); return; }
+      if (veil) m.animate(veil, { clipPath: ["inset(0 0 0 0)", "inset(0 0 0 100%)"] }, { duration: .65, ease }).then(() => veil.remove());
+      if (mark) m.animate(mark, { opacity: [0, 1], scale: [.4, 1] }, { duration: .4, delay: .45, ease });
+    },
+    hold(fill, ms) { const m = engine(); return m ? m.animate(fill, { scaleX: [0, 1] }, { duration: ms / 1000, ease: "linear" }) : null; },
+    release(fill) { const m = engine(); if (m) m.animate(fill, { scaleX: 0 }, { duration: .16 }); else fill.style.transform = ""; },
+  };
 
   // Keep the horizon empty between the last input and the exact target.
   // A line across the gap would imply an observation at the intermediate hour.
-  function plot(history, actual) {
+  function plot(history, actual, fresh) {
     const svg = el("plot");
     const width = svg.clientWidth, height = svg.clientHeight;
     if (!width || !history) return;
     svg.replaceChildren();
-    const compact = width < 510;
-    const left = compact ? 38 : 52, right = width - 21, bottom = height - 30;
+    const compact = width < 520;
+    const left = compact ? 40 : 54, right = width - (compact ? 12 : 20), top = 16, bottom = height - 28;
     const last = history.length - 1;
-    const x = i => left + i * (right - left) / (last + 2);
-    const points = actual ? [...history, actual] : history;
-    const top = Math.max(1000, Math.ceil(Math.max(...points.map(p => p.metres)) / 500) * 500);
-    const y = m => bottom - (bottom - 16) * m / top;
-    const issueX = x(last);
+    const start = Date.parse(history[0].issue), issue = Date.parse(history[last].issue), end = issue + 2 * H;
+    const x = ms => left + (right - left) * (ms - start) / (end - start);
+    const values = [...history, ...(actual ? [actual] : [])].filter(p => p.metres !== null).map(p => p.metres);
+    const ceiling = Math.max(1000, Math.ceil(Math.max(...values, 0) / 500) * 500);
+    const y = m => bottom - (bottom - top) * m / ceiling;
     function node(type, attrs, parent = svg) {
       const item = document.createElementNS("http://www.w3.org/2000/svg", type);
       for (const [name, value] of Object.entries(attrs)) item.setAttribute(name, value);
       parent.append(item);
       return item;
     }
-    function label(px, py, content, fill = "var(--mist)", anchor = "middle") {
-      node("text", { x: px, y: py, fill, "text-anchor": anchor }).textContent = content;
+    function label(px, py, content, cls, anchor = "middle", parent = svg) {
+      node("text", { x: px, y: py, class: cls, "text-anchor": anchor }, parent).textContent = content;
     }
-    const defs = node("defs", {});
-    const shade = node("linearGradient", { id: "area", x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
-    for (const [offset, opacity] of [[0, .3], [1, .01]]) {
-      node("stop", { offset, "stop-color": "var(--sea)", "stop-opacity": opacity }, shade);
+    const pattern = node("pattern", { id: "veil", width: 7, height: 7, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, node("defs", {}));
+    node("line", { x1: 0, y1: 0, x2: 0, y2: 7, class: "hatch" }, pattern);
+    node("rect", { x: left, y: y(500), width: right - left, height: bottom - y(500), class: "band" });
+    const step = ceiling > 2000 ? 1000 : 500;
+    for (let m = 0; m <= ceiling; m += step) {
+      if (m !== 500) node("line", { x1: left, x2: right, y1: y(m), y2: y(m), class: "grid" });
+      label(left - 7, y(m) + 4, m.toString(), m === 500 ? "tick tick-thr" : "tick", "end");
     }
-    const pattern = node("pattern", { id: "veil", width: 8, height: 8, patternUnits: "userSpaceOnUse" }, defs);
-    node("path", { d: "M0 8L8 0", stroke: "#314b5b" }, pattern);
-    if (!actual) node("rect", { x: issueX, y: 8, width: right - issueX, height: bottom - 8, fill: "url(#veil)" });
-
-    const step = Math.ceil(top / 2000) * 500;
-    const ticks = new Set([0, 500, top]);
-    for (let m = step; m < top; m += step) ticks.add(m);
-    for (const m of ticks) {
-      const threshold = m === 500;
-      if (!threshold && m !== top && (Math.abs(y(m) - y(500)) < 16 || y(m) - y(top) < 16)) continue;
-      node("line", { x1: left, x2: right, y1: y(m), y2: y(m),
-        stroke: threshold ? "var(--amber)" : "var(--line)", "stroke-dasharray": threshold ? "6 5" : "none" });
-      label(left - 7, y(m) + 4, m.toString(), threshold ? "var(--amber)" : "var(--mist)", "end");
-    }
-    node("line", { x1: issueX, x2: issueX, y1: 8, y2: bottom, stroke: "var(--mist)", "stroke-dasharray": "3 4" });
-    let segment = [];
-    function finishLine() {
-      if (segment.length > 1) {
-        const line = "M" + segment.map(([px, py]) => px + "," + py).join(" L");
-        node("path", { d: line + " V" + bottom + " H" + segment[0][0] + " Z", fill: "url(#area)" });
-        node("path", { d: line, stroke: "var(--sea)", fill: "none", "stroke-width": 3, "stroke-linejoin": "round" });
+    for (let at = start, i = 0; at <= end; at += H, i++) {
+      node("line", { x1: x(at), x2: x(at), y1: top, y2: bottom, class: "grid" });
+      if (at === issue || at === end || (!compact && i % 2 === 0) || (compact && i === 0)) {
+        label(x(at), bottom + 19, time.format(at), at === issue ? "tick tick-now" : "tick");
       }
+    }
+    const issueX = x(issue), endX = x(end);
+    const veil = !actual || fresh ? node("rect", { x: issueX, y: top, width: right - issueX, height: bottom - top, fill: "url(#veil)", class: "veil" }) : null;
+    if (!actual) label((issueX + right) / 2, top + 16, "Sealed until " + time.format(end), "veil-label");
+    node("line", { x1: left, x2: right, y1: y(500), y2: y(500), class: "threshold" });
+    label(left + 6, y(500) - 7, "500 m", "tick-thr", "start");
+    node("line", { x1: issueX, x2: issueX, y1: top, y2: bottom, class: "now" });
+    node("line", { x1: endX, x2: endX, y1: top, y2: bottom, class: "target" });
+    let segment = [];
+    const lines = [];
+    function finishLine() {
+      if (segment.length > 1) lines.push(node("path", { d: "M" + segment.map(p => p.join(",")).join(" L"), class: "observed" }));
       segment = [];
     }
-    history.forEach((point, i) => {
+    history.forEach(point => {
       if (point.metres === null) finishLine();
-      else segment.push([x(i), y(point.metres)]);
+      else segment.push([x(Date.parse(point.issue)), y(point.metres)]);
     });
     finishLine();
-    points.forEach((point, i) => {
-      const target = i > last;
-      const px = target ? right : x(i);
-      if (point.metres !== null) {
-        const mark = node("circle", { cx: px, cy: y(point.metres), r: i >= last ? 6 : 3.8,
-          fill: target ? "var(--ink)" : "var(--night)", stroke: target ? "var(--ink)" : "var(--sea)", "stroke-width": 2 });
-        node("title", {}, mark).textContent = time.format(Date.parse(point.issue)) + " — " + metres(point);
-      } else label(px, bottom - 5, "×");
-      if (!target && i % (compact ? 4 : 2) === 0) {
-        label(px, bottom + 21, time.format(Date.parse(point.issue)), i === last ? "var(--sea)" : "var(--mist)");
-      }
+    history.forEach((point, i) => {
+      const px = x(Date.parse(point.issue));
+      if (point.metres === null) return label(px, bottom - 8, "No report", "missing");
+      const mark = node("circle", { cx: px, cy: y(point.metres), r: i === last ? 5.5 : 3.5, class: i === last ? "dot dot-now" : "dot" });
+      node("title", {}, mark).textContent = time.format(Date.parse(point.issue)) + " IST, " + metres(point);
+      if (i === last) label(px + 9, y(point.metres) - 9, metres(point), "dot-label", "start");
     });
-    label(right, bottom + 21, time.format(Date.parse(history[last].issue) + 7200000));
+    let mark = null;
+    if (actual && actual.metres !== null) {
+      const low = actual.metres < 500;
+      mark = node("g", { class: low ? "actual is-low" : "actual" });
+      node("line", { x1: endX, x2: endX, y1: y(500), y2: y(actual.metres), class: "stem" }, mark);
+      node("circle", { cx: endX, cy: y(actual.metres), r: 7, class: "hit" }, mark);
+      label(endX - 11, y(actual.metres) + (low ? 18 : -12), metres(actual) + " at " + time.format(end), "dot-label", "end", mark);
+      mark.style.transformOrigin = endX + "px " + y(actual.metres) + "px";
+    }
+    const points = actual ? [...history, actual] : history;
     text("description", points.map(p => stamp(Date.parse(p.issue)) + " " + metres(p)).join(". "));
+    if (fresh && !actual) lines.forEach(motion.draw);
+    if (fresh && actual) motion.lift(veil, mark);
+  }
+
+  function calibration() {
+    const svg = el("calplot");
+    if (!svg || !svg.clientWidth) return;
+    svg.replaceChildren();
+    const width = svg.clientWidth, height = svg.clientHeight;
+    const left = 46, right = width - 14, top = 12, bottom = height - 36;
+    const x = v => left + (right - left) * v, y = v => bottom - (bottom - top) * v;
+    const node = (type, attrs) => {
+      const item = document.createElementNS("http://www.w3.org/2000/svg", type);
+      for (const [name, value] of Object.entries(attrs)) item.setAttribute(name, value);
+      svg.append(item);
+      return item;
+    };
+    for (const v of [0, .25, .5, .75, 1]) {
+      node("line", { x1: left, x2: right, y1: y(v), y2: y(v), class: "grid" });
+      node("text", { x: left - 6, y: y(v) + 4, class: "tick", "text-anchor": "end" }).textContent = v * 100 + "%";
+      node("text", { x: x(v), y: bottom + 17, class: "tick", "text-anchor": "middle" }).textContent = v * 100 + "%";
+    }
+    node("line", { x1: x(0), y1: y(0), x2: x(1), y2: y(1), class: "diagonal" });
+    node("text", { x: (left + right) / 2, y: height - 3, class: "tick", "text-anchor": "middle" }).textContent = "Mean forecast";
+    node("text", { x: left + 6, y: top + 12, class: "tick" }).textContent = "Observed";
+    for (const [mean, observed, low, high, count] of JSON.parse(svg.dataset.bins)) {
+      node("line", { x1: x(mean), x2: x(mean), y1: y(low), y2: y(high), class: "interval" });
+      node("circle", { cx: x(mean), cy: y(observed), r: 5, class: "bin" });
+      node("text", { x: x(mean) + 9, y: y(observed) + 4, class: "tick" }).textContent = count;
+    }
   }
 
   function record(ticket) {
@@ -106,20 +176,35 @@
     return [trace.action, trace.decision, trace.determining_rules.join(", "), ...trace.errors].filter(Boolean).join(" · ");
   }
 
-  function showPolicy(ticket) {
+  // One board row per Cedar action. The separators stay in the text so the
+  // row reads the same to a screen reader as it does on the board.
+  function row(parts, cls) {
+    const line = document.createElement("div");
+    line.className = cls;
+    parts.forEach((part, i) => {
+      if (i) line.append(Object.assign(document.createElement("span"), { className: "sep", textContent: " · " }));
+      line.append(Object.assign(document.createElement("span"), { textContent: part }));
+    });
+    return line;
+  }
+
+  function showPolicy(ticket, scene, saved) {
     const policy = ticket.policy;
     if (!policy) return;
     const output = el("policy");
     output.hidden = false;
-    for (const line of ["Cedar WASM · " + policy.version, ...policy.traces.map(describe)]) {
-      const row = document.createElement("div");
-      row.textContent = line;
-      output.append(row);
-    }
+    el("gates-wait").hidden = true;
+    output.append(row(["Cedar WASM", policy.version], "gate-head"));
+    const rows = policy.traces.map(trace => {
+      const line = row([trace.action, trace.decision, trace.determining_rules.join(", "), ...trace.errors].filter(Boolean), "gate");
+      line.dataset.decision = trace.decision.toLowerCase();
+      return line;
+    });
+    output.append(...rows);
+    motion.rows(rows);
     if (ticket.decision.probability !== null) {
-      const info = document.createElement("div");
-      info.textContent = "Tuning observations in this bin · " + policy.support;
-      output.append(info);
+      output.append(row(["Tuning observations in this bin", String(policy.support)], "gate-note"));
+      if (saved && scene !== "hero") return;
       el("sandbox").hidden = false;
       el("minimum").value = policy.support + 1;
       el("minimum").oninput();
@@ -140,8 +225,6 @@
       "False-alert hours · Whiteout " + m.fp + " · Persistence " + hard.fp + ". The cutoff stayed fixed.",
       "Released " + report.released + " of " + report.eligible + " decisions. " +
         m.positive_abstentions + " withheld low readings count as misses.",
-      ...report.bins.map((b, i) => "Mean forecast " + pct(b.mean) + " · Observed " + pct(b.observed) +
-        " (95% interval " + interval("bin_" + i) + ") · " + b.n + " scored hours"),
     ]) {
       const lineNode = document.createElement("p");
       lineNode.textContent = line;
@@ -152,29 +235,62 @@
 
   async function start() {
     const replay = await WhiteoutReplay.open();
-    const { issues, hero, random, misses, abstention } = replay.manifest;
-    const { saved, example, report } = replay.manifest;
+    const { issues, hero, random, misses = [], abstention, saved, example, report } = replay.manifest;
     const scenes = { hero, random, worst: misses[0], abstention, example };
+    const notes = saved ? {
+      hero: "Featured winter night. Cedar checks the saved forecast before release.",
+      random: "Seeded random day from the saved winter, selected by date hash.",
+      worst: "Review case from the saved winter. Reveal the reading to see why it was selected.",
+      abstention: "Four consecutive hourly readings are required. A gap can lead Cedar to withhold the forecast.",
+    } : {
+      hero: "A night from the tuning winter. Only observations through the issue time enter the model.",
+      random: "A reproducible random day from the tuning winter, selected by date hash.",
+      worst: "A case from the tuning winter. Reveal the reading to see why this hour was selected.",
+      abstention: "A tuning case where the model could not issue a forecast.",
+    };
+    if (saved) el("random").firstChild.textContent = "Seeded random day";
     if (example) el("example").hidden = false;
     if (report) comparison(report, hero.slice(0, 4));
-    const dates = new Map(), slots = new Map();
-    for (const slot of issues) {
+    // The development archive adds date and hour controls; the saved release has scenes only.
+    const scrub = Boolean(el("day")) && issues.every(slot => slot.date);
+    const dates = new Map(), slots = new Map(issues.map(slot => [slot.issue, slot]));
+    if (scrub) for (const slot of issues) {
       if (!dates.has(slot.date)) {
         dates.set(slot.date, []);
         el("day").add(new Option(day.format(Date.parse(slot.issue)), slot.date));
       }
       dates.get(slot.date).push(slot);
-      slots.set(slot.issue, slot);
     }
-    let history, actual, active, scene, revision = 0;
-    new ResizeObserver(() => plot(history, actual)).observe(el("plot"));
+    let history, actual, active, scene, call = null, issued = null, revision = 0;
+    new ResizeObserver(() => { plot(history, actual); calibration(); }).observe(document.body);
+
+    function setState(state) {
+      document.body.dataset.state = state;
+      const order = ["ready", "committed", "gated", "revealed"];
+      const at = state === "committed" ? 2 : order.indexOf(state);
+      document.querySelectorAll(".story li").forEach((item, i) => {
+        item.dataset.status = i < at ? "done" : i === at ? "current" : "next";
+        if (i === at) item.setAttribute("aria-current", "step"); else item.removeAttribute("aria-current");
+      });
+    }
+    function setCall(value) {
+      call = value;
+      for (const button of document.querySelectorAll("[data-call]")) button.setAttribute("aria-checked", String(button.dataset.call === value));
+    }
+    function announce(message) {
+      text("announce", "");
+      requestAnimationFrame(() => text("announce", message));
+    }
 
     async function seek(slot, selection = "") {
       const version = ++revision;
       active = slot;
       scene = selection;
       history = actual = null;
+      setCall(null);
+      setState("loading");
       el("policy").hidden = el("sandbox").hidden = true;
+      el("gates-wait").hidden = false;
       el("sandbox").open = false;
       el("policy").replaceChildren();
       text("sandbox-result", "");
@@ -186,53 +302,61 @@
       el("receipt").querySelector("dl").replaceChildren();
       el("error").hidden = true;
       el("action").disabled = true;
+      for (const button of document.querySelectorAll("[data-call]")) button.disabled = true;
       el("instrument").removeAttribute("data-issue");
+      document.body.removeAttribute("data-release");
+      document.body.removeAttribute("data-low");
+      el("meter-fill").style.transform = "scaleX(0)";
       text("reading", "—");
       text("description", "");
       text("stage", "Loading archive…");
-      text("verdict", "Below 500 m?");
+      text("verdict", "Sealed");
       text("reason", "Commit the forecast before you see the airport reading.");
       text("actual", "");
-      text("action", "Commit forecast");
+      text("you", "Waiting");
+      text("model", "Waiting");
+      text("action-label", "Commit forecast");
+      text("hint", "Hold to commit, or press Enter");
       text("keyTarget", "Future hidden");
       el("keyTarget").removeAttribute("data-revealed");
       const at = Date.parse(slot.issue);
       text("issued", stamp(at));
-      text("target", stamp(at + 7200000));
-      for (const id of Object.keys(scenes)) el(id).setAttribute("aria-pressed", String(id === scene));
-      const hours = dates.get(slot.date);
-      el("day").value = slot.date;
-      const missing = hours.filter(h => h.missing).length;
-      text("gaps", missing ? missing + " missing " + (missing === 1 ? "hour" : "hours") : "");
-      text("start", clock(hours[0].hour));
-      text("end", clock(hours.at(-1).hour));
-      el("hour").replaceChildren(...hours.map(h => new Option(clock(h.hour) + (h.missing ? " · Gap" : ""), h.hour)));
-      el("hour").value = slot.hour;
-      const slider = el("time");
-      slider.min = hours[0].hour;
-      slider.max = hours.at(-1).hour;
-      slider.value = slot.hour;
-      slider.setAttribute("aria-valuetext", stamp(at) + (slot.missing ? ", missing" : ""));
-      const notes = {
-        hero: "A night from the tuning winter. Only observations through the issue time enter the model.",
-        random: "A reproducible random day from the tuning winter, selected by date hash.",
-        worst: "A case from the tuning winter. Reveal the reading to see why this hour was selected.",
-        abstention: "A tuning case where the model could not issue a forecast.",
-      };
-      text("context", saved ? "Saved winter decisions. Cedar checks release again without rescoring." :
-        notes[scene] || "Development archive. Gaps mark missing readings. Times are local to Delhi.");
+      text("target", stamp(at + 2 * H));
+      motion.flap(el("clock"), time.format(at));
+      for (const id of Object.keys(scenes)) el(id)?.setAttribute("aria-pressed", String(id === scene));
+      text("context", notes[scene] || "Development archive. Gaps mark missing readings. Times are local to Delhi.");
+      if (scrub) {
+        const hours = dates.get(slot.date);
+        el("day").value = slot.date;
+        const missing = hours.filter(h => h.missing).length;
+        text("gaps", missing ? missing + " missing " + (missing === 1 ? "hour" : "hours") : "");
+        text("start", clock(hours[0].hour));
+        text("end", clock(hours.at(-1).hour));
+        el("hour").replaceChildren(...hours.map(h => new Option(clock(h.hour) + (h.missing ? " · Gap" : ""), h.hour)));
+        el("hour").value = slot.hour;
+        const slider = el("time");
+        slider.min = hours[0].hour;
+        slider.max = hours.at(-1).hour;
+        slider.value = slot.hour;
+        slider.setAttribute("aria-valuetext", stamp(at) + (slot.missing ? ", missing" : ""));
+      }
       try {
         const input = await replay.seek(slot.issue);
         if (version !== revision || !input) return;
         history = input.history;
-        plot(history, null);
-        text("reading", metres(history.at(-1)));
+        plot(history, null, true);
+        const reading = history.at(-1);
+        text("reading", metres(reading));
+        motion.flap(el("metar"), "VIDP " + day.format(at).toUpperCase() + " " + time.format(at) + " IST VIS " +
+          (reading.metres === null ? "////" : String(reading.metres).padStart(4, "0")) + " M");
         text("stage", "Future hidden");
-        if (slot.missing) text("reason", "The issue reading is missing. You can still record an abstention.");
+        if (slot.missing || selection === "abstention") text("reason", "The earlier hourly reading is missing.");
         el("instrument").dataset.issue = slot.issue;
+        for (const button of document.querySelectorAll("[data-call]")) button.disabled = false;
         el("action").disabled = false;
+        setState("ready");
       } catch {
-        if (version === revision) fail("This hour could not be verified. Choose another hour or reset.");
+        if (version === revision) fail("This scene could not be verified. Choose another scene or reset.");
       }
     }
 
@@ -241,19 +365,26 @@
         if (key === "worst") text(key, "No misses");
         continue;
       }
+      el(key).querySelector("small").textContent = day.format(Date.parse(issue));
       el(key).disabled = false;
       el(key).onclick = () => seek(slots.get(issue), key);
     }
-    for (const id of ["reset", "day", "time", "hour"]) el(id).disabled = false;
+    el("reset").disabled = false;
     el("reset").onclick = () => seek(active, scene);
-    el("day").onchange = () => {
-      const hours = dates.get(el("day").value);
-      const hour = Math.max(hours[0].hour, Math.min(active.hour, hours.at(-1).hour));
-      seek(hours.find(h => h.hour === hour));
-    };
-    for (const id of ["time", "hour"]) el(id).oninput = () => {
-      seek(dates.get(active.date).find(h => h.hour === Number(el(id).value)));
-    };
+    for (const button of document.querySelectorAll("[data-call]")) {
+      button.onclick = () => { if (document.body.dataset.state === "ready") setCall(button.dataset.call); };
+    }
+    if (scrub) {
+      for (const id of ["day", "time", "hour"]) el(id).disabled = false;
+      el("day").onchange = () => {
+        const hours = dates.get(el("day").value);
+        const hour = Math.max(hours[0].hour, Math.min(active.hour, hours.at(-1).hour));
+        seek(hours.find(h => h.hour === hour));
+      };
+      for (const id of ["time", "hour"]) el(id).oninput = () => {
+        seek(dates.get(active.date).find(h => h.hour === Number(el(id).value)));
+      };
+    }
 
     let edit = 0;
     el("minimum").oninput = () => {
@@ -272,45 +403,101 @@
       text("sandbox-result", decision?.diagnostics.length === 0 ?
         describe(decision.traces[2]) : "Sandbox unavailable. No permission granted.");
     };
-    el("action").onclick = async () => {
+
+    let busy = false;
+    async function advance() {
+      if (busy || el("action").disabled) return;
       const version = revision;
-      el("action").disabled = true;
+      busy = true;
+      el("action").setAttribute("aria-busy", "true");
       try {
         if (!replay.receipt) {
           const ticket = await replay.commit();
           if (!ticket || version !== revision) return;
           const { probability, reason } = ticket.decision;
-          const percent = probability < .001 ? "<0.1" : probability > .999 ? ">99.9" :
-            (100 * probability).toFixed(1);
-          text("verdict", probability === null ? "Withheld" : percent + "% risk");
-          text("reason", reason || "Probability of visibility below 500 m at the target time.");
-          text("stage", "Forecast committed");
+          const alert = ticket.decision.alert ?? (probability !== null && Math.round(1000 * probability) >= 349 ? 1 : 0);
+          document.body.dataset.release = probability === null ? "withheld" : "allowed";
+          text("verdict", probability === null ? "Withheld" : percent(probability) + "% risk");
+          motion.flip(el("verdict"));
+          if (probability !== null) motion.meter(el("meter-fill"), probability);
+          text("reason", reason || (alert === 1
+            ? "Low visibility alert at the fixed cutoff."
+            : "No low visibility alert at the fixed cutoff."));
+          text("stage", probability === null ? "Abstention committed" : "Forecast committed");
           record(ticket);
-          showPolicy(ticket);
-          text("action", "Reveal actual");
-          el("action").disabled = false;
+          showPolicy(ticket, scene, saved);
+          text("action-label", "Reveal actual");
+          text("hint", "Press to reveal " + time.format(Date.parse(ticket.issue) + 2 * H) + " IST");
+          setState("committed");
+          issued = probability === null ? null : alert;
+          announce((probability === null ? "Forecast withheld by Cedar" : percent(probability) + "% risk, " +
+            (alert === 1 ? "alert" : "no alert")) + ". Your call: " + (call ? (call === "yes" ? "below 500 m." : "500 m or more.") : "none."));
         } else if (!actual) {
           const point = await replay.reveal(replay.receipt);
           if (!point || version !== revision) return;
           actual = point;
           const missing = actual.metres === null;
-          if (scene === "worst" && !missing && actual.metres < 500) {
-            text("context", saved ? "Worst miss in the saved winter. This low reading was not flagged." :
+          const low = !missing && actual.metres < 500;
+          if (scene === "worst" && low) {
+            text("context", saved ? "Worst issued miss in the saved winter. This low reading was unflagged." :
               "Worst miss from the tuning winter. The model did not flag this low visibility reading.");
           }
+          document.body.dataset.low = String(low);
           text("stage", missing ? "Actual unavailable" : "Actual revealed");
-          text("actual", missing ? "No exact pair available" : metres(point) + (point.metres < 500 ? " · Below 500 m" : " · At or above 500 m"));
+          text("actual", missing ? "No exact pair available" : metres(point) + (low ? " · Below 500 m" : " · At or above 500 m"));
+          motion.flip(el("actual"));
+          text("you", missing ? "Unscored" : !call ? "No call" : (call === "yes") === low ? "Right call" : "Wrong call");
+          text("model", missing ? "Unscored" : issued === null ? "Withheld, no forecast" :
+            issued === 1 ? (low ? "Alert held" : "False alert") : (low ? "Missed: no alert" : "Right: no alert"));
           text("keyTarget", missing ? "No target" : "Actual at +2 h");
           el("keyTarget").toggleAttribute("data-revealed", !missing);
-          text("action", "Replay this hour");
-          plot(history, actual);
-          el("action").disabled = false;
+          text("action-label", "Replay this hour");
+          text("hint", "Press to replay");
+          plot(history, actual, true);
+          setState("revealed");
+          announce(el("actual").textContent + ". You: " + el("you").textContent + ". Model: " + el("model").textContent + ".");
         } else await seek(active, scene);
       } catch {
         if (version === revision) fail("The decision could not be verified. Reset this hour to try again.");
+      } finally {
+        busy = false;
+        el("action").removeAttribute("aria-busy");
       }
-    };
+    }
+
+    // Pointer: hold to commit, so the call feels sealed. Keyboard: Enter or Space commits at once.
+    const fill = el("action-fill");
+    let holdTimer = 0, holding = null, held = false;
+    const HOLD = 600;
+    el("action").addEventListener("pointerdown", event => {
+      if (event.button > 0 || el("action").disabled || replay.receipt) return;
+      el("action").setPointerCapture?.(event.pointerId);
+      holding = motion.hold(fill, HOLD);
+      holdTimer = setTimeout(() => { holdTimer = 0; held = true; fill.style.transform = ""; advance(); }, HOLD);
+    });
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+      el("action").addEventListener(type, () => {
+        if (!holdTimer) return;
+        clearTimeout(holdTimer);
+        holdTimer = 0;
+        holding?.stop();
+        motion.release(fill);
+        text("hint", "Keep holding to commit, or press Enter");
+      });
+    }
+    el("action").addEventListener("click", event => {
+      if (held) { held = false; return; }
+      if (event.detail === 0 || replay.receipt) advance();
+    });
     await seek(slots.get(hero), "hero");
+    calibration();
+    const m = engine();
+    if (m && m.inView && el("comparison")) {
+      m.inView("#comparison", node => {
+        const bars = node.querySelectorAll(".bar");
+        if (bars.length) m.animate(bars, { scaleX: [0, 1] }, { duration: .6, delay: m.stagger(.06), ease });
+      });
+    }
   }
   function fail(message) {
     text("error", message);

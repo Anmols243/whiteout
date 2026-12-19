@@ -1,45 +1,61 @@
     <section id="comparison" tabindex="-1" aria-labelledby="results-heading">
-      <h2 id="results-heading">What did the 2025–26 winter show?</h2>
+      <div class="results-head">
+        <h2 id="results-heading">What did the 2025–26 winter show?</h2>
+        <p class="gate-badge">Gate: ambiguous</p>
+      </div>
       <p class="result-lead"><strong>35.26% Brier skill</strong> versus calibrated persistence
         <span>95% interval 18.90% to 46.48%</span>
       </p>
       <p>Brier loss was 0.0312 for Whiteout and 0.0482 for calibrated persistence across 1,333 matched
         scores. Lower loss means better probability forecasts. A Brier skill of zero means equal loss.</p>
-      <p><strong>Detection evidence was ambiguous.</strong> Full recall was 66.67% (84 of 126 low targets,
-        95% interval 51.40% to 78.26%) for Whiteout and 65.08% (82 of 126, 53.84% to 73.29%) for
-        persistence. The paired difference was +1.59 percentage points (−13.34 to +13.68).
-        The interval includes zero.</p>
-      <div class="result-grid">
-        <section aria-labelledby="onset-heading">
-          <h3 id="onset-heading">Onset detection</h3>
-          <p>Whiteout flagged 10 of 22 onsets (45.45% recall, 95% interval 23.81% to 66.67%).
-            Persistence flagged 3 of 22.</p>
-          <p>10 of 40 Whiteout onset alerts were correct (25.00% precision, 95% interval 12.49% to
-            41.67%). An onset requires reported visibility of at least 500 m at the intervening hour.</p>
+      <p><strong>Detection evidence was ambiguous.</strong> The paired difference in full recall was +1.59
+        percentage points (−13.34 to +13.68). The interval includes zero, so no detection advantage is claimed.</p>
+      <div class="evidence">
+        <section class="pairs" aria-labelledby="pairs-heading">
+          <h3 id="pairs-heading">Whiteout against persistence</h3>
+          <dl>
+            <div class="pair" style="--a: .6667; --b: .6508">
+              <dt>Low targets flagged <span>full recall, 126 low targets</span></dt>
+              <dd><span class="bar"></span><b>Whiteout 84 of 126</b> <small>66.67% (51.40% to 78.26%)</small></dd>
+              <dd><span class="bar"></span><b>Persistence 82 of 126</b> <small>65.08% (53.84% to 73.29%)</small></dd>
+            </div>
+            <div class="pair" style="--a: .4545; --b: .1364">
+              <dt>Onsets flagged <span>reading of 500 m or more at the intervening hour</span></dt>
+              <dd><span class="bar"></span><b>Whiteout 10 of 22</b> <small>45.45% (23.81% to 66.67%)</small></dd>
+              <dd><span class="bar"></span><b>Persistence 3 of 22</b> <small>13.64%</small></dd>
+            </div>
+          </dl>
+          <p class="pair-note">10 of 40 Whiteout onset alerts were correct (25.00% precision, 95% interval 12.49% to
+            41.67%). Persistence: 3 of 25.</p>
         </section>
-        <section aria-labelledby="budget-heading">
+        <section class="calib" aria-labelledby="calib-heading">
+          <h3 id="calib-heading">Calibration</h3>
+          <svg id="calplot" role="img" aria-labelledby="calib-heading" aria-describedby="calib-list"
+            data-bins='[[0.0042,0.0071,0.0018,0.0142,"8/1,128"],[0.1839,0.2029,0.0847,0.3243,"14/69"],[0.679,0.6471,0.5103,0.755,"88/136"]]'></svg>
+          <details class="calibration">
+            <summary>Calibration by forecast bin</summary>
+            <p>Mean forecasts and observed rates of visibility below 500 m across 1,333 finite scores.
+              Parentheses give 95% intervals.</p>
+            <ul id="calib-list">
+              <li>0–99 permille · Mean forecast 0.42% (0.30% to 0.53%) · Observed 0.71% (0.18% to 1.42%), 8/1,128.</li>
+              <li>100–299 permille · Mean forecast 18.39% (16.95% to 19.91%) · Observed 20.29% (8.47% to 32.43%), 14/69.</li>
+              <li>300–1,000 permille · Mean forecast 67.90% (60.95% to 73.36%) · Observed 64.71% (51.03% to 75.50%), 88/136.</li>
+            </ul>
+          </details>
+        </section>
+        <section class="budget" aria-labelledby="budget-heading">
           <h3 id="budget-heading">False-alert hours</h3>
-          <dl class="budget">
+          <dl>
             <div><dt>All 1,424 eligible pairs</dt><dd>Whiteout 40 · Persistence 45</dd></div>
             <div><dt>1,333 pairs with finite Whiteout scores</dt><dd>Whiteout 40 · Persistence 37</dd></div>
           </dl>
-          <p>Persistence repeats the issue-time below-500 m flag. The alert cutoff stayed fixed for both counts.
-            The second count excludes the 91 pairs with missing scores.</p>
+          <p>Persistence repeats the issue-time below-500 m flag. The alert cutoff stayed fixed at 349 permille
+            for both counts. The second count excludes the 91 pairs with missing scores.</p>
+          <p><strong>Coverage.</strong> Whiteout scored 1,333 of 1,424 eligible pairs (93.61%, 95% interval
+            90.84% to 95.92%) and released 1,304 (91.57%, 87.98% to 94.70%). The 17 withheld low targets
+            count as misses in full recall.</p>
         </section>
       </div>
-      <p><strong>Coverage.</strong> Whiteout scored 1,333 of 1,424 eligible pairs (93.61%, 95% interval
-        90.84% to 95.92%) and released 1,304 (91.57%, 87.98% to 94.70%). The 17 withheld low targets
-        count as misses in full recall.</p>
-      <details class="calibration">
-        <summary>Calibration by forecast bin</summary>
-        <p>Mean forecasts and observed rates of visibility below 500 m across 1,333 finite scores.
-          Parentheses give 95% intervals.</p>
-        <ul>
-          <li>0–99 permille · Mean forecast 0.42% (0.30% to 0.53%) · Observed 0.71% (0.18% to 1.42%), 8/1,128.</li>
-          <li>100–299 permille · Mean forecast 18.39% (16.95% to 19.91%) · Observed 20.29% (8.47% to 32.43%), 14/69.</li>
-          <li>300–1,000 permille · Mean forecast 67.90% (60.95% to 73.36%) · Observed 64.71% (51.03% to 75.50%), 88/136.</li>
-        </ul>
-      </details>
-      <p>The descriptive intervals use 2,000 paired UTC issue-day bootstrap draws from this winter.
+      <p class="result-note">The descriptive intervals use 2,000 paired UTC issue-day bootstrap draws from this winter.
         The results use saved decisions from the previously explored December 2025–January 2026 archive.</p>
     </section>

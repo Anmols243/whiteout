@@ -1,25 +1,31 @@
-.result-lead {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .1rem .45rem;
-  align-items: baseline;
-}
-.result-lead strong { font-size: clamp(1.35rem, 4vw, 1.8rem) }
-.result-lead span { width: 100% }
-.result-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-  margin: 1rem 0;
-}
-.result-grid section { border: 1px solid var(--line); border-radius: 8px; padding: 1rem }
-.result-grid h3 { margin: 0; font-size: 1rem }
-.budget { margin: .65rem 0 }
-.budget div + div { margin-top: .5rem }
-.budget dd { font: inherit; margin-bottom: 0 }
-.calibration { margin: .7rem 0 }
-.calibration ul { color: var(--mist); padding-inline-start: 1.25rem }
+/* Saved-release results board. Reads tokens from style.css. */
+.results-head { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.2rem }
+.results-head h2 { font: 700 1.4rem/1.2 var(--font-display); letter-spacing: .06em; border: 0; padding: 0 }
+#comparison .gate-badge { font: 700 .75rem/1 var(--font-data); letter-spacing: .14em; text-transform: uppercase; color: var(--night); background: var(--ink); padding: .45rem .6rem }
+#comparison .result-lead { display: flex; flex-wrap: wrap; gap: .1rem .6rem; align-items: baseline; color: var(--ink) }
+.result-lead strong { font: 700 clamp(1.6rem, 4.5vw, 2.6rem)/1.1 var(--font-data) }
+.result-lead span { width: 100%; color: var(--mist) }
+.evidence { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); margin: .8rem 0; border-top: 1px solid var(--line); padding-top: 1rem }
+.evidence h3 { font: 700 .85rem/1.2 var(--font-ui); letter-spacing: .14em; text-transform: uppercase; margin-bottom: .7rem }
+.pairs dl { display: grid; gap: 1rem }
+.pair dt { font-size: .9rem; color: var(--ink); margin-bottom: .35rem }
+.pair dt span { display: block; font-size: .75rem; color: var(--mist) }
+.pair dd { display: grid; grid-template-columns: minmax(0, 1fr); gap: .15rem; margin: 0 0 .45rem; font: .82rem var(--font-data); color: var(--ink) }
+.pair dd small { color: var(--mist); font-size: .75rem }
+.pair .bar { display: block; height: 10px; background: var(--sea); transform-origin: left; width: calc(var(--a) * 100%) }
+.pair dd + dd .bar { background: var(--mist); width: calc(var(--b) * 100%) }
+#comparison .pair-note { font-size: .82rem }
+#calplot { display: block; width: 100%; height: 230px; overflow: visible }
+#calplot .diagonal { stroke: var(--line); stroke-dasharray: 4 4 }
+#calplot .interval { stroke: var(--mist); stroke-width: 2 }
+#calplot .bin { fill: var(--sea); stroke: var(--night); stroke-width: 2 }
+.calibration { margin-top: .6rem }
+.calibration ul { display: grid; gap: .35rem; margin-top: .4rem; font: .8rem/1.45 var(--font-data); color: var(--mist) }
+.budget dl { display: grid; gap: .7rem; margin-bottom: .8rem }
+.budget dt { font-size: .82rem; color: var(--mist) }
+.budget dd { font: 700 1.05rem var(--font-data); color: var(--ink) }
+#comparison .budget p { font-size: .85rem; margin-top: .5rem }
+#comparison .result-note { font-size: .8rem }
 footer a { display: inline-block }
-@media (max-width: 760px) {
-  .result-grid { grid-template-columns: 1fr }
-}
+@media (max-width: 1100px) { .evidence { grid-template-columns: 1fr 1fr } .budget { grid-column: 1 / -1 } }
+@media (max-width: 760px) { .evidence { grid-template-columns: 1fr } }

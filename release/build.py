@@ -22,6 +22,8 @@ PINNED_ASSETS = {
     "cedar_wasm_bg.wasm": ("vendor/cedar_wasm_bg.wasm", "158c806ecb03dc28d9c04fe71a5928302bfef9a1719ac9b5e0d1d011c11cda07"),
     "licenses/Cedar-Apache-2.0.txt": ("vendor/Apache-2.0.txt", "09e8a9bcec8067104652c168685ab0931e7868f9c8284b66f5ae6edae5f1130b"),
     "licenses/Cedar-NOTICE.txt": ("vendor/CEDAR-NOTICE.txt", "03844ca1749f2008269484548dd96557d19998145eba62c6e2f1a9e5dfa9e0a4"),
+    "motion.js": ("../web/motion.js", "d8b344a48578cb8616dad0110658017a1434cdb99873adc96d0efe64abc07e8c"),
+    "licenses/Motion-LICENSE.txt": ("vendor/Motion-LICENSE.txt", "1bf0dc3f7727723e5a032ed12164a47cf92c05204cb1a3485f123c24e2833ed1"),
 }
 ISSUES = {
     "hero": "2025122818",
@@ -69,48 +71,15 @@ def overlay(name):
 def public_html():
     page = replace(web("index.html"), '  <script defer src="model.js"></script>\n',
                    '  <link rel="stylesheet" href="release.css">\n')
-    page = replace(page, '      <button id="example" hidden disabled>Policy demo</button>\n', "")
-    page = replace(page, '      <button id="random" disabled>Random day</button>',
-                   '      <button id="random" disabled>Seeded random day</button>')
+    page = replace(page, '        <button id="example" hidden disabled><b>Policy demo</b><small></small></button>\n', "")
     page = replace_section(page, '      <div class="controls">', '    </div>\n    <p id="context">')
     return replace_section(page, '    <section id="comparison"', '  </main>',
                            overlay("results.html") + overlay("footer.html"))
 
 
 def public_view():
-    view = replace_section(web("view.js"), "  function comparison(report, year)", "  async function start()")
-    view = replace(view, '  const clock = hour => String(hour).padStart(2, "0") + ":30";\n', "")
-    view = replace_section(view, "    const { issues,", "    new ResizeObserver", overlay("scene-view.js"))
-    view = replace_section(view, "      const hours = dates.get(slot.date);",
-                           "      try {\n        const input = await replay.seek(slot.issue);",
-                           '      text("context", notes[scene]);\n')
-    view = replace(view, '        if (slot.missing) text("reason", "The issue reading is missing. You can still record an abstention.");',
-                   '        if (selection === "abstention") text("reason", "The earlier hourly reading is missing.");')
-    view = replace(view, '        if (version === revision) fail("This hour could not be verified. Choose another hour or reset.");',
-                   '        if (version === revision) fail("This scene could not be verified. Choose another scene or reset.");')
-    view = replace_section(view, "    for (const [key, issue]", "    let edit = 0;", """    for (const [key, issue] of Object.entries(scenes)) {
-      el(key).disabled = false;
-      el(key).onclick = () => seek(slots.get(issue), key);
-    }
-    el("reset").disabled = false;
-    el("reset").onclick = () => seek(active, scene);
-
-""")
-    view = replace(view, "function showPolicy(ticket)", "function showPolicy(ticket, scene)")
-    view = replace(view, "      el(\"sandbox\").hidden = false;",
-                   "      if (scene !== \"hero\") return;\n      el(\"sandbox\").hidden = false;")
-    view = replace(view, "showPolicy(ticket);", "showPolicy(ticket, scene);")
-    view = replace(view, '          text("stage", "Forecast committed");',
-                   '          text("stage", probability === null ? "Abstention committed" : "Forecast committed");')
-    view = replace(view, '          text("reason", reason || "Probability of visibility below 500 m at the target time.");',
-                   """          text("reason", reason || (ticket.decision.alert === 1
-            ? "Low visibility alert at the fixed cutoff."
-            : "No low visibility alert at the fixed cutoff."));""")
-    view = replace(view, '            text("context", saved ? "Worst miss in the saved winter. This low reading was not flagged." :\n'
-                         '              "Worst miss from the tuning winter. The model did not flag this low visibility reading.");',
-                   '            text("context", "Worst issued miss in the saved winter. This low reading was unflagged.");')
-    return replace(view, "if (!target && i % (compact ? 4 : 2) === 0)",
-                   "if (!target && (i === last || (!compact && i % 2 === 0) || (compact && i === 0)))")
+    # view.js reads manifest.saved and serves the saved release unchanged.
+    return web("view.js")
 
 
 def public_replay():
