@@ -51,6 +51,19 @@
     release(fill) { const m = engine(); if (m) m.animate(fill, { scaleX: 0 }, { duration: .16 }); else fill.style.transform = ""; },
   };
 
+  // Ambient fog. The hue of the turbulence turns continuously, which makes the
+  // displacement drift. Reduced motion keeps the same fog, standing still.
+  // Timing follows the ported component at scale 100, speed 90: one turn in 5.84 s.
+  function fog() {
+    const hue = el("fog-hue"), m = engine();
+    if (!hue || !m) return;
+    const drift = m.animate(0, 360, { duration: 5.84, repeat: Infinity, ease: "linear",
+      onUpdate: value => hue.setAttribute("values", String(value)) });
+    document.addEventListener("visibilitychange", () => document.hidden ? drift.pause() : drift.play());
+    still.addEventListener("change", () => { if (still.matches) { drift.stop(); hue.setAttribute("values", "180"); } });
+  }
+  fog();
+
   // Keep the horizon empty between the last input and the exact target.
   // A line across the gap would imply an observation at the intermediate hour.
   function plot(history, actual, fresh) {

@@ -14,6 +14,19 @@
   <script defer src="view.js"></script>
 </head>
 <body data-state="loading">
+  <div class="fog" aria-hidden="true">
+    <svg class="fog-defs" width="0" height="0">
+      <filter id="fog-filter">
+        <feTurbulence result="undulation" numOctaves="2" baseFrequency="0.0005,0.002" seed="0" type="turbulence"/>
+        <feColorMatrix id="fog-hue" in="undulation" type="hueRotate" values="180"/>
+        <feColorMatrix in="dist" result="circulation" type="matrix" values="4 0 0 0 1  4 0 0 0 1  4 0 0 0 1  1 0 0 0 0"/>
+        <feDisplacementMap in="SourceGraphic" in2="circulation" scale="100" result="dist"/>
+        <feDisplacementMap in="dist" in2="undulation" scale="100" result="output"/>
+      </filter>
+    </svg>
+    <div class="fog-field"><div class="fog-shape"></div></div>
+    <div class="fog-grain"></div>
+  </div>
   <header class="mast">
     <strong class="brand">
       <svg viewBox="0 0 46 32" width="34" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><path d="M9 5h26M3 12h20m6 0h12M6 19h9m6 0h16M13 26h18"/></svg>
