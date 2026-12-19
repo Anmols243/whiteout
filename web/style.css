@@ -203,6 +203,8 @@ footer { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--line)
 .taxi-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden }
 .taxi.is-still .taxi-stage { position: relative }
 .taxi-ground { position: absolute; left: 0; right: 0; top: 0; height: 620%; background: var(--surface); will-change: transform }
+/* the ground runs on above its top edge so the stage never shows a bare band at the start */
+.taxi-ground::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 6%; background: var(--surface) }
 .taxi-paint { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible }
 .taxi-tyres { fill: none; stroke: rgb(0 0 0 / .35); stroke-width: 22; vector-effect: non-scaling-stroke }
 .taxi-line { fill: none; stroke: var(--mist); stroke-width: 3; vector-effect: non-scaling-stroke }
@@ -270,3 +272,12 @@ footer { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--line)
   .controls { grid-template-columns: 1fr }
   table { white-space: normal }
 }
+/* section rail: short ticks on the right edge, wide screens only (phones keep the edge clear) */
+.rail { display: none; position: fixed; right: 4px; top: 50%; transform: translateY(-50%); z-index: 6; flex-direction: column }
+@media (min-width: 1100px) { .rail { display: flex } }
+.rail a { position: relative; display: flex; align-items: center; justify-content: flex-end; width: 28px; height: 24px; padding-right: 2px }
+.rail a::after { content: ""; width: 10px; height: 2px; background: var(--line); transition: width var(--dur-micro) var(--ease-out), background-color var(--dur-micro) }
+.rail a:hover::after, .rail a:focus-visible::after { width: 14px; background: var(--mist) }
+.rail a[aria-current="true"]::after { width: 20px; background: var(--ink) }
+.rail-label { position: absolute; right: 32px; padding: .25rem .55rem; background: var(--tile); border: 1px solid var(--faint); font: 700 .72rem/1.2 var(--font-display); letter-spacing: .1em; text-transform: uppercase; color: var(--ink); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity var(--dur-micro) }
+.rail a:hover .rail-label, .rail a:focus-visible .rail-label { opacity: 1 }

@@ -111,7 +111,7 @@
       vis = add("taxi-vis", { top: at(T.runway + 34), left: "calc(" + (rx + half) + "% + 1.5rem)" });
       vis.append(document.createElement("small"), document.createElement("b"));
       const points = [];
-      for (let y = 0; y <= T.runway + 4; y += 2) points.push(taxiX(y).toFixed(3) + "," + y);
+      for (let y = -30; y <= T.runway + 4; y += 2) points.push(taxiX(y).toFixed(3) + "," + y);
       const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       svg.setAttribute("viewBox", "0 0 100 " + T.ground);
       svg.setAttribute("preserveAspectRatio", "none");
@@ -210,7 +210,44 @@
     update();
     return { feed(next) { data = next; fill(); } };
   }
-  const runway = taxi();
+  const runway = taxi();
+
+  // Section rail: one short tick per section on the right edge. The current section's tick is
+  // longer; hover or focus names it; a press jumps there.
+  function sectionRail() {
+    const stops = [[".mast", "replay", "Replay"], [".gates", "gates", "Cedar gates"], ["#taxi", "taxi", "Runway"],
+      ["#comparison", "comparison", "Results"], [".calib", "calibration", "Calibration"], ["footer", "sources", "Sources"]]
+      .map(([selector, id, name]) => ({ node: document.querySelector(selector), id, name }))
+      .filter(stop => stop.node);
+    if (stops.length < 2) return;
+    const rail = Object.assign(document.createElement("nav"), { className: "rail" });
+    rail.setAttribute("aria-label", "Sections");
+    const links = stops.map(({ node, id, name }) => {
+      if (!node.id) node.id = id;
+      const link = Object.assign(document.createElement("a"), { href: "#" + node.id });
+      link.append(Object.assign(document.createElement("span"), { className: "rail-label", textContent: name }));
+      link.onclick = event => {
+        event.preventDefault();
+        node.scrollIntoView({ block: "start", behavior: still.matches ? "auto" : "smooth" });
+        if (!node.matches("a, button, input, [tabindex]")) node.setAttribute("tabindex", "-1");
+        node.focus({ preventScroll: true });
+      };
+      rail.append(link);
+      return link;
+    });
+    document.body.append(rail);
+    let frame = 0;
+    const mark = () => {
+      frame = 0;
+      const line = innerHeight * .35, end = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+      const at = end ? stops.length - 1 : Math.max(0, stops.reduce((n, stop, i) => stop.node.getBoundingClientRect().top <= line ? i : n, 0));
+      links.forEach((link, i) => i === at ? link.setAttribute("aria-current", "true") : link.removeAttribute("aria-current"));
+    };
+    addEventListener("scroll", () => { if (!frame) frame = requestAnimationFrame(mark); }, { passive: true });
+    addEventListener("resize", mark);
+    mark();
+  }
+  sectionRail();
 
   // Keep the horizon empty between the last input and the exact target.
   // A line across the gap would imply an observation at the intermediate hour.
