@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en" data-variant="1">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#081119">
+  <title>Whiteout variants: Delhi airport visibility replay</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" id="skin" href="v1.css">
+  <script defer src="vendor/motion.js"></script>
+  <script defer src="harness.js"></script>
+</head>
+<body data-state="armed">
+  <a class="skip" href="#stage">Skip to the replay</a>
+  <nav class="switch" aria-label="Design variants (prototype only)"></nav>
+
+  <header class="mast">
+    <div class="brand">
+      <svg viewBox="0 0 46 32" width="40" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><path d="M9 5h26M3 12h20m6 0h12M6 19h9m6 0h16M13 26h18"/></svg>
+      <span>Whiteout</span>
+    </div>
+    <div class="station"><b>VIDP</b> Delhi IGI</div>
+    <div class="clock" aria-label="Replay clock"><span data-bind="clock">23:30</span> <small>IST</small></div>
+    <p class="notice">Historical replay. Not a forecast service. No operational use.</p>
+    <div class="titleblock" aria-hidden="true">
+      <span>Sheet</span><b>1 of 1</b><span>Station</span><b>VIDP</b><span>Model</span><b>Frozen</b><span>Policy</span><b>Cedar v1</b>
+    </div>
+  </header>
+
+  <div class="metar" aria-label="Report at issue time"><span class="flap" data-bind="metar">VIDP 28 DEC 2025 23:30 IST VIS 0600 M</span></div>
+
+  <main id="stage" tabindex="-1">
+    <h1 class="question">Would you have left earlier for Delhi airport that night?</h1>
+
+    <ol class="story" aria-label="Replay steps">
+      <li data-step="armed"><b>Read</b><span>Reports up to the issue hour</span></li>
+      <li data-step="called"><b>Call</b><span>Below 500 m in two hours?</span></li>
+      <li data-step="sealed"><b>Gate</b><span>Cedar decides on release</span></li>
+      <li data-step="revealed"><b>Reveal</b><span>The report two hours on</span></li>
+    </ol>
+
+    <div class="scenes" role="group" aria-label="Replay scenes">
+      <button type="button" data-scene="hero" aria-pressed="true"><b>Winter night</b><small>28 Dec 2025</small></button>
+      <button type="button" data-scene="random" aria-pressed="false"><b>Seeded random day</b><small>19 Jan 2026</small></button>
+      <button type="button" data-scene="worst" aria-pressed="false"><b>Review case</b><small>7 Jan 2026</small></button>
+      <button type="button" data-scene="abstention" aria-pressed="false"><b>Missing report</b><small>1 Dec 2025</small></button>
+    </div>
+
+    <section class="chart" aria-labelledby="chart-h">
+      <div class="chart-head">
+        <h2 id="chart-h">Visibility at Delhi IGI</h2>
+        <p class="reading"><span data-bind="reading">600 m</span> <small>at <span data-bind="issue">23:30 IST</span></small></p>
+      </div>
+      <svg id="plot" role="img" aria-labelledby="chart-h" aria-describedby="plot-desc"></svg>
+      <p id="plot-desc" class="sr"></p>
+      <ul class="legend" aria-hidden="true">
+        <li class="lg-obs" data-ch="CH1">Observed</li>
+        <li class="lg-thr" data-ch="CH2">500 m threshold</li>
+        <li class="lg-fut" data-ch="CH3">Sealed future</li>
+      </ul>
+    </section>
+
+    <section class="readouts" aria-label="Readouts">
+      <div class="ro"><span>Visibility</span><b data-bind="reading">600 m</b></div>
+      <div class="ro"><span>3 h change</span><b data-bind="trend">−600 m</b></div>
+      <div class="ro"><span>Issue</span><b data-bind="issue">23:30 IST</b></div>
+      <div class="ro"><span>Target</span><b data-bind="target">01:30 IST</b></div>
+      <div class="ro ro-risk"><span>Model risk</span><b data-bind="riskShort">Sealed</b></div>
+      <div class="ro ro-gates"><span>Cedar permits</span><b data-bind="permits">0 of 3</b></div>
+    </section>
+
+    <section class="decide" aria-labelledby="decide-h">
+      <h2 id="decide-h">Your call for <span data-bind="target">01:30 IST</span></h2>
+      <p class="hint">Below 500 m two hours after the issue hour?</p>
+      <div class="call" role="radiogroup" aria-labelledby="decide-h">
+        <button type="button" role="radio" aria-checked="false" data-call="yes">Yes, below 500 m</button>
+        <button type="button" role="radio" aria-checked="false" data-call="no">No, 500 m or more</button>
+      </div>
+    </section>
+
+    <section class="risk" aria-labelledby="risk-h">
+      <h2 id="risk-h">Model forecast</h2>
+      <div class="meter" data-bind-attr="release">
+        <div class="meter-track"><div class="meter-fill"></div><div class="meter-cut" title="Alert cutoff 34.9%"></div></div>
+        <div class="meter-scale" aria-hidden="true"><span>0%</span><span class="cut-label">Alert at 34.9%</span><span>100%</span></div>
+      </div>
+      <p class="verdict"><b data-bind="risk">Sealed</b> <span data-bind="riskNote">Hidden until you seal your call.</span></p>
+    </section>
+
+    <section class="gates" aria-labelledby="gates-h">
+      <h2 id="gates-h">Cedar release gates</h2>
+      <table class="gate-table">
+        <thead><tr><th scope="col">Action</th><th scope="col">Rule</th><th scope="col">Decision</th></tr></thead>
+        <tbody>
+          <tr data-gate="EvaluateModel" data-decision="pending"><th scope="row">Evaluate model</th><td>RetrospectiveOnly</td><td class="d">Pending</td></tr>
+          <tr data-gate="ReleaseModel" data-decision="pending"><th scope="row">Release model</th><td>ValidatedRelease</td><td class="d">Pending</td></tr>
+          <tr data-gate="ShowForecast" data-decision="pending"><th scope="row">Show forecast</th><td>EligibleIssue</td><td class="d">Pending</td></tr>
+        </tbody>
+      </table>
+      <div class="tighten">
+        <label for="support">Sandbox: require at least <output for="support" data-bind="minimum">31</output> tuning observations</label>
+        <input id="support" type="range" min="31" max="400" step="1" value="31">
+        <p class="tighten-result" data-bind="sandbox">Featured night bin holds 159 observations. Released.</p>
+      </div>
+    </section>
+
+    <section class="outcome" aria-labelledby="outcome-h">
+      <h2 id="outcome-h">Two hours later</h2>
+      <p class="stamp" data-bind="stamp" aria-hidden="true">Sealed</p>
+      <p class="actual"><b data-bind="actual">Hidden</b> <span data-bind="actualNote">Revealed only after you seal.</span></p>
+      <dl class="scores">
+        <div><dt>You</dt><dd data-bind="youResult">Waiting</dd></div>
+        <div><dt>Model</dt><dd data-bind="modelResult">Waiting</dd></div>
+      </dl>
+    </section>
+
+    <div class="action" role="group" aria-label="Primary action">
+      <div class="call call-mini" role="radiogroup" aria-label="Your call">
+        <button type="button" role="radio" aria-checked="false" data-call="yes">Below 500</button>
+        <button type="button" role="radio" aria-checked="false" data-call="no">500 or more</button>
+      </div>
+      <button type="button" id="primary" class="primary" aria-describedby="primary-hint">
+        <span class="primary-fill" aria-hidden="true"></span><span class="primary-label">Make your call first</span>
+      </button>
+      <p id="primary-hint" class="sr">Hold to seal with a pointer, or press Enter.</p>
+    </div>
+  </main>
+
+  <section class="results" id="results" aria-labelledby="results-h">
+    <div class="results-head">
+      <h2 id="results-h">The 2025–26 winter, scored once</h2>
+      <p class="badge" data-gate="ambiguous">Gate: Ambiguous</p>
+    </div>
+    <p class="lead"><b>35.26%</b> Brier skill against calibrated persistence <span>(95% interval 18.90% to 46.48%) on 1,333 paired scores</span></p>
+    <p class="caveat">Detection evidence was ambiguous. The recall difference was +1.59 percentage points (95% interval −13.34 to +13.68), which includes zero. No detection advantage is claimed.</p>
+    <div class="evidence">
+      <figure class="pairs" aria-labelledby="pairs-h">
+        <figcaption id="pairs-h">Whiteout and persistence, same 1,424 eligible hours</figcaption>
+        <dl>
+          <div class="pair" style="--a:.6667;--b:.6508"><dt>Low targets flagged</dt><dd><span class="bar a"></span><b>84 of 126</b></dd><dd><span class="bar b"></span><b>82 of 126</b></dd></div>
+          <div class="pair" style="--a:.4545;--b:.1364"><dt>Onsets flagged</dt><dd><span class="bar a"></span><b>10 of 22</b></dd><dd><span class="bar b"></span><b>3 of 22</b></dd></div>
+          <div class="pair" style="--a:.8889;--b:1"><dt>False-alert hours</dt><dd><span class="bar a"></span><b>40</b></dd><dd><span class="bar b"></span><b>45</b></dd></div>
+        </dl>
+        <p class="pair-key"><span class="k a">Whiteout</span><span class="k b">Persistence</span></p>
+        <p class="note">Onset alerts were right 10 of 40 times (25.00%). Persistence: 3 of 25.</p>
+      </figure>
+      <figure class="calib" aria-labelledby="calib-h">
+        <figcaption id="calib-h">Calibration, three forecast bins</figcaption>
+        <svg id="calplot" role="img" aria-labelledby="calib-h" aria-describedby="calib-desc"></svg>
+        <p id="calib-desc" class="sr">0 to 99 permille: mean forecast 0.42%, observed 0.71%, 8 of 1,128. 100 to 299 permille: mean 18.39%, observed 20.29%, 14 of 69. 300 to 1,000 permille: mean 67.90%, observed 64.71%, 88 of 136.</p>
+      </figure>
+      <div class="budget">
+        <p><b>1,304 of 1,424</b> forecasts released (91.57%)</p>
+        <p><b>120</b> withheld by Cedar: 91 missing observations, 27 out of range, 2 in the probability band</p>
+        <p>Cutoff 349 permille, fixed before the winter opened.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p>Source: Iowa Environmental Mesonet, VIDP METAR archive. All times India Standard Time. Experimental research project, not affiliated with IMD, the airport or any airline. Use official sources for travel decisions.</p>
+  </footer>
+
+  <p id="announce" class="sr" aria-live="polite"></p>
+</body>
+</html>

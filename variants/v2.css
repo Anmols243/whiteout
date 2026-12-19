@@ -1,0 +1,59 @@
+/* V2 Split-flap Departure Board: the night as a board of rows, characters that flip once. */
+:root {
+  --night: #0b0c0e; --surface: #131418; --raise: #1d1f24; --tile: #1a1c21; --tile-edge: #050506;
+  --ink: #f3eee2; --mist: #b5b0a4; --line: #6b6a66; --faint: #26272c;
+  --sea: #6fdcdb; --amber: #ffc46b; --danger: #ff6b5e;
+  --accent: #82e09a; --on-accent: #08130b; --hatch: #33353b;
+  --radius: 2px;
+}
+body { padding: 0 clamp(.75rem, 2.5vw, 2.5rem) 2rem; max-width: 1500px; margin: auto }
+.mast { padding: 1.1rem 0 .8rem; align-items: flex-end }
+.brand { font-size: 1.15rem; text-transform: uppercase; letter-spacing: .12em }
+.station { text-transform: uppercase; letter-spacing: .1em; color: var(--mist) } .station b { color: var(--ink) }
+.clock { margin-left: auto; font-size: clamp(2rem, 5vw, 3.4rem); letter-spacing: .04em }
+.clock > span, .flap > span { background: var(--tile); border-bottom: 1px solid var(--tile-edge); box-shadow: inset 0 -50% 0 rgb(255 255 255 / .02); padding: 0 .08em; margin-right: 2px }
+.clock small { margin-left: .2rem }
+.notice { flex-basis: 100%; text-transform: uppercase; letter-spacing: .08em; font-size: .72rem }
+.metar { padding: .6rem 0 1rem; font-size: clamp(.95rem, 2.1vw, 1.55rem); font-weight: 700; border-bottom: 3px solid var(--ink) }
+.metar .flap > span { line-height: 1.5; min-width: .72em; text-align: center; position: relative }
+.metar .flap > span::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--tile-edge) }
+
+#stage { margin-top: 1.4rem; column-gap: 1.6rem; row-gap: 1.2rem;
+  grid-template-columns: 300px minmax(0, 1fr) 330px;
+  grid-template-areas: "q q q" "scenes chart decide" "scenes chart risk" "story chart act" "gates gates out" }
+.question { font: 700 clamp(1.2rem, 2.2vw, 1.7rem)/1.2 var(--font-display); text-transform: uppercase; letter-spacing: .03em; text-wrap: balance }
+.readouts { display: none }
+h2 { color: var(--ink); letter-spacing: .14em; border-bottom: 1px solid var(--line); padding-bottom: .35rem }
+.scenes { flex-direction: column; flex-wrap: nowrap; gap: 0; align-self: start; border-top: 1px solid var(--line) }
+.scenes button { grid-template-columns: 1fr auto; align-items: center; border: 0; border-bottom: 1px solid var(--faint); border-radius: 0; padding: .75rem .3rem; text-transform: uppercase; letter-spacing: .05em; font-size: .85rem }
+.scenes small { font-family: var(--font-data); font-size: .8rem }
+.scenes [aria-pressed="true"] { background: var(--ink); color: var(--night) } .scenes [aria-pressed="true"] small { color: var(--night) }
+.story { grid-template-columns: 1fr; gap: 0; align-self: end }
+.story li { border-top: 0; border-left: 4px solid var(--faint); padding: .35rem .6rem; text-transform: uppercase; letter-spacing: .05em; font-size: .7rem }
+.story li[data-status="current"] { border-left-color: var(--accent) }
+.reading span { font-family: var(--font-data) }
+#plot { height: clamp(260px, 40vh, 400px) }
+.call button, .primary { border-radius: 0; text-transform: uppercase; letter-spacing: .08em; font-size: .85rem }
+.verdict b, .actual b { font-family: var(--font-data); font-size: 1.9rem }
+.verdict b > span, .actual b > span { background: var(--tile); margin-right: 2px; padding: 0 .06em }
+.stamp { border-radius: 0; background: var(--tile) }
+body[data-state="sealed"] .stamp, body[data-state="revealed"] .stamp { border-color: var(--accent); color: var(--accent) }
+.gates h2::after { content: " / Engine rules" }
+.gate-table { font-size: .95rem }
+.gate-table thead th { color: var(--ink) }
+.gate-table th, .gate-table td { padding-block: .7rem; text-transform: uppercase; letter-spacing: .04em }
+tr[data-decision="allow"] .d { color: var(--accent) }
+tr[data-decision="pending"] .d { color: var(--mist) }
+.tighten { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem 1.5rem; align-items: center }
+.tighten label { grid-column: 1 / -1 }
+
+.results { margin-top: 3rem; border-top: 3px solid var(--ink); padding-top: 1.4rem }
+.results-head h2 { text-transform: uppercase; letter-spacing: .06em; border: 0 }
+.lead b { font-family: var(--font-data) }
+.foot { margin-top: 2rem; text-transform: uppercase; letter-spacing: .04em; font-size: .72rem }
+@media (max-width: 1100px) {
+  #stage { grid-template-columns: minmax(0, 1fr) 320px; grid-template-areas: "q q" "scenes scenes" "chart decide" "chart risk" "story act" "gates out" }
+  .scenes { flex-direction: row; flex-wrap: wrap }
+  .scenes button { flex: 1 1 45% }
+}
+@media (max-width: 760px) { .scenes { flex-direction: row; flex-wrap: nowrap } .scenes button { flex: 0 0 auto; border: 1px solid var(--faint) } .metar { overflow-x: auto } }

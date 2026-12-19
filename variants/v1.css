@@ -1,0 +1,48 @@
+/* V1 Oscilloscope Instrument: the chart is the product, a control rail on the right. */
+:root {
+  --night: #070e13; --surface: #0b161d; --raise: #12222c;
+  --ink: #eaf3f7; --mist: #9fb6c3; --line: #567182; --faint: #1c2f3b;
+  --sea: #6fdcdb; --amber: #ffc46b; --danger: #ff6b5e;
+  --accent: #b6f06a; --on-accent: #0a1405; --hatch: #24404f;
+  --radius: 3px;
+}
+body { padding: 0 clamp(.75rem, 2.5vw, 2rem) 2rem; max-width: 1480px; margin: auto }
+.mast { padding: .9rem 0; border-bottom: 1px solid var(--faint) }
+.station { font-size: .9rem; color: var(--mist) } .station b { color: var(--ink) }
+.clock { margin-left: auto; padding: .35rem .6rem; border: 1px solid var(--line) }
+.notice { flex-basis: 100%; order: 9 }
+.metar { padding: .45rem 0; font-size: .85rem; color: var(--mist); border-bottom: 1px solid var(--faint) }
+
+#stage { margin-top: 1.25rem; gap: 0; border: 1px solid var(--line); background: var(--surface);
+  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-areas: "q q" "story story" "chart decide" "chart risk" "chart act" "ro gates" "scenes out" }
+#stage > * { padding: var(--pad) }
+.question { font: 600 clamp(1.3rem, 2.4vw, 1.9rem)/1.15 var(--font-display); text-wrap: balance; border-bottom: 1px solid var(--faint) }
+.story { padding-block: 0; border-bottom: 1px solid var(--faint) }
+.story li { border-top: 0; border-bottom: 3px solid transparent }
+.story li[data-status="current"] { border-bottom-color: var(--accent) }
+.chart { background: var(--night); border-right: 1px solid var(--line) }
+.chart h2::before { content: "CH1 "; color: var(--sea); font-family: var(--font-data) }
+#plot { height: clamp(260px, 38vh, 380px) }
+.legend li::after { content: attr(data-ch); order: -1; font: 700 .7rem var(--font-data); color: var(--ink) }
+.decide, .risk, .gates, .action { border-bottom: 1px solid var(--faint) }
+.action { padding-top: 0 }
+.readouts { grid-template-columns: repeat(6, minmax(0, 1fr)); border: 0; border-top: 1px solid var(--line); border-right: 1px solid var(--line); background: var(--faint); padding: 0 !important; gap: 1px }
+.ro { background: var(--night) }
+.scenes { border-top: 1px solid var(--faint); border-right: 1px solid var(--line); align-content: start }
+.scenes::before { content: "Presets"; flex-basis: 100%; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--mist) }
+.outcome { border-top: 1px solid var(--faint) }
+.primary { text-transform: uppercase; letter-spacing: .08em; font-size: .9rem }
+body[data-state="sealed"] .primary, body[data-state="revealed"] .primary { background: var(--ink); color: var(--night) }
+.stamp { border-radius: 999px; padding: .35rem .8rem }
+body[data-state="called"] .stamp, body[data-state="sealed"] .stamp { border-color: var(--accent); color: var(--accent) }
+body[data-state="revealed"] .stamp { border-color: var(--ink); color: var(--ink) }
+tr[data-decision="allow"] .d { color: var(--accent) }
+
+.results { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line) }
+.foot { margin-top: 2rem }
+@media (max-width: 1080px) {
+  #stage { grid-template-columns: minmax(0, 1fr) 300px }
+  .readouts { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+}
+@media (max-width: 760px) { .chart, .scenes, .readouts { border-right: 0 } .notice { order: 0 } }

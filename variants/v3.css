@@ -1,0 +1,62 @@
+/* V3 Schematic Sheet: a drafted sheet with a title block and an orange causal chain. */
+:root {
+  --night: #0d1317; --surface: #111a20; --raise: #172430;
+  --ink: #e4ecf0; --mist: #9db0bb; --line: #4f6472; --faint: #22313b;
+  --sea: #6fdcdb; --amber: #ffc46b; --danger: #ff6b5e;
+  --accent: #ff8a4c; --on-accent: #1a0b03; --hatch: #2a3b46;
+  --radius: 0;
+}
+body { padding: clamp(.6rem, 2vw, 1.6rem); max-width: 1480px; margin: auto; counter-reset: callout }
+/* sheet frame */
+body::before { content: ""; position: fixed; inset: 6px; border: 1px solid var(--line); pointer-events: none }
+.mast { display: grid; grid-template-columns: auto auto auto 1fr auto; gap: 0; border: 1px solid var(--line) }
+.mast > * { padding: .7rem 1rem; border-right: 1px solid var(--line); align-self: stretch; display: flex; align-items: center; gap: .4rem }
+.brand { font-weight: 300; text-transform: uppercase; letter-spacing: .2em; font-size: 1.1rem }
+.notice { font-size: .78rem }
+.titleblock { display: grid; grid-template-columns: auto auto; gap: .1rem .7rem; font-size: .68rem; color: var(--mist); border-right: 0 }
+.titleblock span { text-transform: uppercase; letter-spacing: .08em } .titleblock b { font-family: var(--font-data); color: var(--ink); font-weight: 400 }
+.metar { border: 1px solid var(--line); border-top: 0; padding: .45rem 1rem; font-size: .82rem; color: var(--mist) }
+
+#stage { margin-top: 1.2rem; column-gap: 1.6rem; row-gap: 1.4rem;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 340px;
+  grid-template-areas: "q q q" "story story story" "scenes scenes scenes" "chart chart decide" "chart chart risk" "chart chart act" "gates ro out" }
+.question { font: 300 clamp(1.3rem, 2.6vw, 2.1rem)/1.15 var(--font-display); letter-spacing: .01em; text-wrap: balance }
+/* causal chain: report, call, gate, reveal */
+.story { gap: 2.2rem }
+.story li { position: relative; border: 1px solid var(--line); padding: .6rem .8rem }
+.story li:not(:last-child)::after { content: ""; position: absolute; left: 100%; top: 50%; width: 2.2rem; border-top: 2px solid var(--line) }
+.story li[data-status="done"], .story li[data-status="current"] { border-color: var(--accent) }
+.story li[data-status="done"]::after { border-top-color: var(--accent) }
+.story li[data-status="current"] { background: color-mix(in srgb, var(--accent) 12%, transparent) }
+.story li b::before { color: var(--accent) }
+section > h2 { display: flex; align-items: center; gap: .5rem; color: var(--ink); font-weight: 400; letter-spacing: .14em }
+section > h2::before { counter-increment: callout; content: counter(callout); display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border: 1px solid var(--accent); border-radius: 50%; color: var(--accent); font: 600 .75rem var(--font-data); letter-spacing: 0 }
+.chart { border: 1px solid var(--line); padding: 1rem }
+#plot { height: clamp(260px, 40vh, 390px) }
+#plot .thr-label::before { content: "" }
+.scenes button { border-style: dashed }
+.scenes [aria-pressed="true"] { border-style: solid; border-color: var(--accent); background: transparent }
+.readouts { align-self: start; border-color: var(--line) }
+.primary { text-transform: uppercase; letter-spacing: .12em; font-size: .85rem }
+.stamp { border-style: double; border-width: 4px }
+body[data-state="sealed"] .stamp, body[data-state="revealed"] .stamp { border-color: var(--accent); color: var(--accent) }
+tr[data-decision="allow"] .d { color: var(--accent) }
+.gate-table { border: 1px solid var(--line) } .gate-table th, .gate-table td { padding-left: .5rem; border: 1px solid var(--faint) }
+
+.results { margin-top: 2.4rem; border: 1px solid var(--line); padding: 1.4rem }
+.results-head h2 { font-weight: 300; text-transform: uppercase; letter-spacing: .1em }
+.results-head h2::before { content: none }
+.badge { border-color: var(--accent); color: var(--accent) }
+.lead b { font-weight: 300 }
+.foot { margin-top: 1.4rem; border-top: 1px solid var(--line); padding-top: .8rem }
+@media (max-width: 1100px) {
+  #stage { grid-template-columns: minmax(0, 1fr) 320px; grid-template-areas: "q q" "story story" "scenes scenes" "chart decide" "chart risk" "chart act" "gates out" "ro ro" }
+  .mast { grid-template-columns: auto auto 1fr }
+  .titleblock, .notice { grid-column: 1 / -1; border-top: 1px solid var(--line) }
+}
+@media (max-width: 760px) {
+  .story { gap: .8rem } .story li::after { display: none }
+  .mast { grid-template-columns: 1fr auto } .station { display: none !important }
+  .titleblock { display: none }
+  body::before { display: none }
+}
