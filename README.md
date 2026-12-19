@@ -15,7 +15,7 @@ The frozen 2025–26 evaluation showed **35.26% Brier skill** against calibrated
 
 ## Build and preview
 
-Run these PowerShell commands from the repository root with `uv` and Python 3.12. The build uses the Python standard library, the vendored Cedar WASM runtime, and the committed scene extracts and saved decisions. This builds the same four-scene replay as the hosted release from tracked inputs alone.
+Run these PowerShell commands from the repository root with `uv` and Python 3.12. The build uses the Python standard library, the vendored Cedar WASM runtime, and the committed scene extracts and saved decisions. It builds the current checkout from tracked inputs. GitHub Pages still serves the 18 December replay build.
 
 ```powershell
 $preview = New-Item -ItemType Directory -Path (Join-Path ([System.IO.Path]::GetTempPath()) ('whiteout-preview-' + [guid]::NewGuid()))
@@ -46,6 +46,7 @@ The research workspace can use `uv run --locked --python 3.12 python tools/recou
 | [`whiteout/`](whiteout/) and [`tools/recount.py`](tools/recount.py) | Archive parsing, features, training, evaluation and a read-only recount |
 | [`policy/`](policy/) and [`web/`](web/) | Cedar policy and Node adapter, plus the static browser interface |
 | [`release/`](release/) | Reproducible ZIP builder, curated scenes, frozen bundles, Cedar WASM and release checks |
+| [`live/`](live/) | Experimental hourly ledger and deployment template |
 | [`tests/`](tests/) | Research pipeline, policy and replay tests |
 | [`docs/`](docs/) and [`reports/`](reports/) | Project documentation and aggregate evaluation evidence |
 
@@ -64,6 +65,7 @@ The evaluation fixed the cutoff on earlier winters. Across 1,424 eligible pairs,
 - The observations come from the Iowa Environmental Mesonet at Iowa State University, using the VIDP METAR archive. The replay includes small attributed numeric excerpts. [Source and query](docs/data.md) · [IEM usage policy](https://mesonet.agron.iastate.edu/disclaimer.php)
 - The release bundles Cedar WASM 4.16.0 under Apache License 2.0. [Apache 2.0 text](release/vendor/Apache-2.0.txt) · [Cedar contributors notice](release/vendor/CEDAR-NOTICE.txt) · [Distribution notice](release/vendor/NOTICE.txt)
 - NumPy and scikit-learn support the research pipeline. pytest and Playwright support tests. The repository pins the research dependencies with `uv`. [Python dependencies](pyproject.toml)
-- Anmol set the research scope and approved the evaluation protocol and curated public release. OpenAI Codex assisted with archive research, implementation, testing, review and documentation.
+- Built by Anmol Singh, Shabeeh (Dominic), Shivam Agarwal. OpenAI Codex assisted with archive research, implementation, testing, review and documentation.
+- The release includes Motion, Barlow and JetBrains Mono with their original notices. [Motion](release/vendor/Motion-LICENSE.txt) · [Barlow](release/vendor/Barlow-OFL.txt) · [JetBrains Mono](release/vendor/JetBrainsMono-OFL.txt)
 
-The licence for reusing Whiteout's project code and assets is pending the project owner's choice. See the [contribution guide](CONTRIBUTING.md) for the repository workflow.
+Whiteout's original software and documentation are available under the MIT licence. Third-party code, fonts and data retain their own terms. [MIT licence](LICENSE) · [Release asset register](docs/ops/RELEASE_ASSETS.md)

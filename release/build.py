@@ -38,8 +38,9 @@ ISSUES = {
     "abstention": "2025120100",
 }
 ALLOWLIST = frozenset({
-    "index.html", "style.css", "release.css", "view.js", "replay.js",
-    "cedar.js", "cedar-worker.js", "manifest.json", "licenses/Cedar-Attribution.txt", *PINNED_ASSETS,
+    "index.html", "style.css", "release.css", "view.js", "replay.js", "live.js",
+    "cedar.js", "cedar-worker.js", "manifest.json", "licenses/Cedar-Attribution.txt",
+    "licenses/Whiteout-MIT.txt", *PINNED_ASSETS,
     *(f"{folder}/{name}.json" for folder in ("issues", "truth") for name in ISSUES.values()),
 })
 
@@ -77,10 +78,12 @@ def overlay(name):
 def public_html():
     page = replace(web("index.html"), '  <script defer src="model.js"></script>\n',
                    '  <link rel="stylesheet" href="release.css">\n')
+    page = replace(page, '  <script defer src="view.js"></script>\n',
+                   '  <script defer src="view.js"></script>\n  <script defer src="live.js"></script>\n')
     page = replace(page, '        <button id="example" hidden disabled><b>Policy demo</b><small></small></button>\n', "")
     page = replace_section(page, '      <div class="controls">', '    </div>\n    <p id="context">')
     return replace_section(page, '    <section id="comparison"', '  </main>',
-                           overlay("results.html") + overlay("footer.html"))
+                           overlay("today.html") + overlay("results.html") + overlay("footer.html"))
 
 
 def public_view():
@@ -219,7 +222,8 @@ def assets():
         "view.js": public_view().encode(),
         "release.css": overlay("release.css").encode(),
         "licenses/Cedar-Attribution.txt": (RELEASE / "vendor/NOTICE.txt").read_text(encoding="utf-8").encode(),
-        **{name: web(name).encode() for name in ("cedar.js", "cedar-worker.js", "style.css")},
+        "licenses/Whiteout-MIT.txt": (ROOT / "LICENSE").read_text(encoding="utf-8").encode(),
+        **{name: web(name).encode() for name in ("cedar.js", "cedar-worker.js", "style.css", "live.js")},
     })
     verify_names(payloads.keys())
     return payloads

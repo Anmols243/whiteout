@@ -1,0 +1,13 @@
+    <section id="today" aria-labelledby="today-heading">
+      <h2 id="today-heading">Live ledger at Delhi IGI</h2>
+      <p class="live-note">Experimental research. When a ledger is available, the hourly job scores VIDP reports with the
+        frozen model and Cedar decides whether to show the forecast. Entries are checked against the exact report two
+        hours later. For historical research only. No operational, travel or flight use.</p>
+      <div id="today-latest" class="live-card" aria-live="polite"><p>Loading the live ledger…</p></div>
+      <div id="ledger-wrap" class="scroll" tabindex="0" role="region" aria-label="Past live ledger entries" hidden>
+        <table>
+          <thead><tr><th scope="col">Issued (IST)</th><th scope="col">Decision</th><th scope="col">Observed 2 h later</th><th scope="col">Result</th></tr></thead>
+          <tbody id="ledger-rows"></tbody>
+        </table>
+      </div>
+    </section>

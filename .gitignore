@@ -9,3 +9,17 @@ __pycache__/
 .pytest_cache/
 .claude/
 .gemini/
+.superpowers/
+.env
+.env.*
+!.env.example
+.aws/
+*.pem
+*.key
+*.p12
+.aws-sam/
+cdk.out/
+/build/
+/dist/
+*.zip
+node_modules/

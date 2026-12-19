@@ -13,6 +13,9 @@ from playwright.sync_api import expect, sync_playwright
 from release.build import ALLOWLIST, build
 from whiteout.export import _browser_path
 
+# Generated live data served beside the verified ZIP, never inside it.
+GENERATED = frozenset({"live/ledger.json"})
+
 
 class QuietHandler(SimpleHTTPRequestHandler):
     def log_message(self, _format, *_args):
@@ -58,7 +61,8 @@ def test_packaged_replay(browser, preview, mount, width, tmp_path):
     paths, errors = [], []
     page.on("request", lambda request: paths.append(request.url))
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.on("response", lambda response: errors.append(f"HTTP {response.status} {response.url}") if not response.ok else None)
+    page.on("response", lambda response: errors.append(f"HTTP {response.status} {response.url}")
+            if not response.ok and not response.url.endswith("/live/ledger.json") else None)
     page.goto(preview + mount)
 
     def truth_requests():
@@ -164,7 +168,7 @@ def test_packaged_replay(browser, preview, mount, width, tmp_path):
     assert all(url.startswith(preview + mount) for url in paths)
     for url in paths:
         asset = Path(urlsplit(url).path.removeprefix(mount) or "index.html").as_posix()
-        assert asset in ALLOWLIST
+        assert asset in ALLOWLIST or asset in GENERATED
     assert not errors
     page.close()
 
