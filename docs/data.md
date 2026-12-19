@@ -1,5 +1,22 @@
 # Historical data and baseline
 
+## Reproduce the published 2025–26 evaluation
+
+From a fresh clone with Node.js 20 or newer, npm, and `uv` with Python 3.12, run:
+
+```powershell
+npm ci --prefix live
+uv run --locked --python 3.12 python tools/reproduce.py
+```
+
+The command downloads VIDP METARs directly from the Iowa Environmental Mesonet at Iowa State University for **1 December 2025 inclusive through 1 February 2026 exclusive**, in UTC. It stages the CSV in a temporary directory and prints an aggregate JSON scorecard to stdout. To reuse a privately retained copy of the same download, pass `--snapshot path/to/vidp-2025.csv`. IEM requests attribution and describes the archive as lightly quality-controlled. Its upstream feeds have separate provenance. Keep downloaded reports and per-issue results out of Git and hosting. [IEM usage terms](https://mesonet.agron.iastate.edu/disclaimer.php) · [Archive and data sources](https://mesonet.agron.iastate.edu/request/download.phtml?network=IN__ASOS)
+
+The reproduction requires snapshot SHA-256 `64a9986c12664dd08f68ae7f4e4da00b000b342e6d5adefc677fa764920abd28`. If IEM revises the archive or the response differs for any reason, the command exits with a digest mismatch. A previous local copy is usable only if its bytes match. Whiteout keeps the original raw snapshot and per-issue ledger private.
+
+The command uses the frozen parser to rebuild exact two-hour pairs and issue-time features. It scores those pairs with the published model and sigmoid, applies the fixed 349-permille cutoff, and runs the pinned Cedar WASM release policy. It uses the four fitted comparison methods exported from the original sealed protocol `8caa6c8b45c3bc9a24bb33e5e282d2c72ced882ae4c4f1f8c215b018d1f17f8e`. The export contains coefficients, rates, cutoffs and aggregate support counts. It contains no observation rows. The script verifies the model, policy, scorer, WASM, reference parameters and preregistered gate hashes and performs an independent scalar recount. [Frozen reference parameters](../reports/frozen-references.json) · [Frozen candidate](planning/FROZEN_CANDIDATE.md)
+
+Expect `eligible: 1424`, `paired.n: 1333` and `released: 1304`. The displayed Brier skill against calibrated persistence is **35.26%** with a paired UTC day bootstrap interval of **18.90% to 46.48%**. The `AMBIGUOUS` gate is read from the verified development freeze. This runs the published frozen evaluation in isolation. The original development fitting, single-use holdout lock and private replay files are outside this workflow. [Published scorecard](../reports/scorecard.md) · [Preregistered gate](planning/EVALUATION_GATE.md)
+
 ## Retrieve the observations
 
 1. Open the Iowa Environmental Mesonet airport archive and select station **VIDP** in the India network. [Station metadata](https://mesonet.agron.iastate.edu/sites/site.php?network=IN__ASOS&station=VIDP)

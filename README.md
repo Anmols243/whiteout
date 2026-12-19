@@ -8,6 +8,8 @@ Would I have left earlier for Delhi airport that winter night? Commit a forecast
 
 The frozen 2025–26 evaluation showed **35.26% Brier skill** against calibrated persistence on 1,333 paired probability scores (95% interval 18.90% to 46.48%). Brier skill measures the reduction in mean squared probability error. The detection gate remains **AMBIGUOUS**. [Final winter scorecard](reports/scorecard.md)
 
+The public reproduction command downloads the original IEM query, verifies the snapshot hash, and reruns the scorecard with the frozen model and comparison parameters. [Reproduce the evaluation](docs/data.md#reproduce-the-published-202526-evaluation)
+
 - [Project documentation index](docs/PROJECT_DOCUMENTATION_INDEX.md)
 - [Current system design](docs/architecture/RFC-001-system-design.md)
 - [Data and baseline reproduction notes](docs/data.md)

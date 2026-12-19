@@ -1,12 +1,13 @@
 # Project documentation index
 
-The four-scene release runs on GitHub Pages. The final winter evaluation is documented here and the full research replay stays local. The gate remains AMBIGUOUS. [Live replay](https://anmols243.github.io/whiteout/)
+AWS Amplify Hosting serves the four-scene release and experimental hourly ledger. The full research replay stays local. The gate remains AMBIGUOUS. [Live Whiteout](https://main.d4o47gojm9ds8.amplifyapp.com/)
 
 | Document | Status |
 |---|---|
 | [README](../README.md) | Overview, reproducible preview, Cedar and hosting |
 | [Contributing](../CONTRIBUTING.md) | Commit and publication workflow |
 | [Data notes](data.md) | Archive provenance and persistence reference |
+| [Evaluation reproduction](data.md#reproduce-the-published-202526-evaluation) | Original IEM download, frozen evaluation command and verification limits |
 | [Product requirements](planning/PRD.md) | Replay scope and acceptance |
 | [Evaluation preregistration](planning/EVALUATION_GATE.md) | Approved split fallback, minimal Cedar probe, decision rules and replay behaviour |
 | [Frozen candidate](planning/FROZEN_CANDIDATE.md) | Calibration, browser parity and artifact hashes |

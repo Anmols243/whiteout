@@ -4,6 +4,8 @@
 
 ## Final winter · Private preview
 
+The [public reproduction guide](../data.md#reproduce-the-published-202526-evaluation) rebuilds the aggregate scorecard from the original IEM query and frozen parameters. The steps in this section use the private saved replay.
+
 The [scorecard](../../reports/scorecard.md) comes from the single completed 2025–26 evaluation. To inspect the existing private bundle on this machine, serve it on loopback and open [the replay](http://127.0.0.1:8040/).
 
 ```powershell
