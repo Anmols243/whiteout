@@ -24,6 +24,12 @@ PINNED_ASSETS = {
     "licenses/Cedar-NOTICE.txt": ("vendor/CEDAR-NOTICE.txt", "03844ca1749f2008269484548dd96557d19998145eba62c6e2f1a9e5dfa9e0a4"),
     "motion.js": ("../web/motion.js", "d8b344a48578cb8616dad0110658017a1434cdb99873adc96d0efe64abc07e8c"),
     "licenses/Motion-LICENSE.txt": ("vendor/Motion-LICENSE.txt", "1bf0dc3f7727723e5a032ed12164a47cf92c05204cb1a3485f123c24e2833ed1"),
+    "fonts/barlow-400-latin.woff2": ("../web/fonts/barlow-400-latin.woff2", "7a686e76312866b7d506c103e51a829d4c96a0b4576835128d3b7b53801c095a"),
+    "fonts/barlow-700-latin.woff2": ("../web/fonts/barlow-700-latin.woff2", "98aa8b5c2582107d73a6f1254f08b152b0c037ae5626a902dd44af8c781e0e6d"),
+    "fonts/barlow-semi-condensed-700-latin.woff2": ("../web/fonts/barlow-semi-condensed-700-latin.woff2", "bc8aadf92982fed8deaee6118c0c301fe3c0cf2890d168c6881de95bf80abcf7"),
+    "fonts/jetbrains-mono-latin.woff2": ("../web/fonts/jetbrains-mono-latin.woff2", "2c32b9b3ee358c119e210f6f5195f9bd34894d78a785ff2e95d60e718e400af4"),
+    "licenses/Barlow-OFL.txt": ("vendor/Barlow-OFL.txt", "186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f"),
+    "licenses/JetBrainsMono-OFL.txt": ("vendor/JetBrainsMono-OFL.txt", "a76abf002c49097d146e86740a3105a5d00450b1592e820a1109a8c5680cd697"),
 }
 ISSUES = {
     "hero": "2025122818",

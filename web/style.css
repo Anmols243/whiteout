@@ -1,4 +1,8 @@
 /* Whiteout: departure-board design system. Tokens first; components read only tokens. */
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/barlow-400-latin.woff2") format("woff2") }
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 700; font-display: swap; src: url("fonts/barlow-700-latin.woff2") format("woff2") }
+@font-face { font-family: "Barlow Semi Condensed"; font-style: normal; font-weight: 700; font-display: swap; src: url("fonts/barlow-semi-condensed-700-latin.woff2") format("woff2") }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 100 800; font-display: swap; src: url("fonts/jetbrains-mono-latin.woff2") format("woff2") }
 :root {
   color-scheme: dark;
   --night: #0b0c0e; --surface: #131418; --raise: #1d1f24; --tile: #1a1c21; --tile-edge: #050506;
@@ -8,9 +12,9 @@
   --danger: #ff6b5e;   /* actual readings below 500 m only */
   --accent: #82e09a; --on-accent: #08130b;
   --fog: rgb(243 238 226 / .15);   /* ink, thinned: the ambient fog layer */
-  --font-ui: "Segoe UI", system-ui, sans-serif;
-  --font-display: "Bahnschrift", "DIN Alternate", "Segoe UI", system-ui, sans-serif;
-  --font-data: "Cascadia Mono", Consolas, "SFMono-Regular", ui-monospace, monospace;
+  --font-ui: "Barlow", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Barlow Semi Condensed", "Bahnschrift", "DIN Alternate", system-ui, sans-serif;
+  --font-data: "JetBrains Mono", "Cascadia Mono", Consolas, "SFMono-Regular", ui-monospace, monospace;
   --gap: 1.6rem; --pad: clamp(.75rem, 2.5vw, 2.5rem);
   --dur-micro: 140ms; --ease-out: cubic-bezier(.16, 1, .3, 1);
   scrollbar-color: var(--line) var(--night);
@@ -51,8 +55,9 @@ h2 { font: 700 1.25rem/1.2 var(--font-display); letter-spacing: .1em; text-trans
 .clock small { font-size: .75rem; color: var(--mist); letter-spacing: .1em }
 .notice { flex-basis: 100%; text-transform: uppercase; letter-spacing: .08em; font-size: .72rem; color: var(--mist) }
 .flap { display: inline-flex; perspective: 400px }
-.flap > span { display: inline-block; white-space: pre; min-width: .7em; text-align: center; background: var(--tile); border-bottom: 1px solid var(--tile-edge); margin-right: 2px; padding: 0 .06em; position: relative }
-.flap > span::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--tile-edge) }
+.flap .word { display: inline-flex; perspective: 400px }
+.flap .tile { display: inline-block; white-space: pre; min-width: .7em; text-align: center; background: var(--tile); border-bottom: 1px solid var(--tile-edge); margin-right: 2px; padding: 0 .06em; position: relative }
+.flap .tile::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--tile-edge) }
 .metar { padding: .5rem 0 1rem; font: 700 clamp(.8rem, 2vw, 1.5rem)/1.5 var(--font-data); border-bottom: 3px solid var(--ink); overflow: hidden; white-space: nowrap }
 h1 { margin: 1.4rem 0 1.2rem; font: 700 clamp(1.15rem, 2.2vw, 1.7rem)/1.2 var(--font-display); text-transform: uppercase; letter-spacing: .03em; text-wrap: balance; max-width: 40ch }
 #error { color: var(--ink); border: 1px solid var(--amber); padding: .6rem .8rem; margin-bottom: 1rem }
@@ -234,13 +239,14 @@ footer { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--line)
   .scenes button { flex: 1 1 40%; border: 1px solid var(--faint) }
 }
 @media (max-width: 760px) {
-  body { padding-bottom: 10.5rem }
+  body { padding-bottom: calc(var(--dock-h, 10.5rem) + 1rem) }
+  html { scroll-padding-bottom: calc(var(--dock-h, 10.5rem) + .5rem) }
   .clock { font-size: 1.6rem }
   .metar { font-size: .82rem; white-space: normal } .metar .flap { flex-wrap: wrap; row-gap: 3px }
   #instrument { grid-template-columns: minmax(0, 1fr); grid-template-areas: "scenes" "chart" "decision" "gates" "story" "controls" }
-  .scenes { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none }
-  .scenes button { flex: 0 0 auto }
-  .scenes a { flex: 0 0 auto; align-self: center }
+  .scenes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; border-top: 0 }
+  .scenes button { grid-template-columns: 1fr; row-gap: .15rem; padding: .6rem .7rem }
+  .scenes a { grid-column: 1 / -1; justify-self: start }
   #plot { height: 210px }
   #verdict { font-size: 1.7rem }
   /* the commit action lives in the thumb zone */

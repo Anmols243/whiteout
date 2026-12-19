@@ -4,3 +4,6 @@ docs/architecture/whiteout-release.html -text whitespace=-blank-at-eol
 # Pinned Motion runtime and notice, hashed byte for byte by release/build.py.
 web/motion.js -text
 release/vendor/Motion-LICENSE.txt -text
+# Self-hosted OFL fonts and their licences, also pinned by digest.
+web/fonts/*.woff2 binary
+release/vendor/*-OFL.txt -text

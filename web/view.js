@@ -18,13 +18,23 @@
   // Motion layer. Every animation goes through here and nothing animates
   // when the reader asks for reduced motion: final states land instantly.
   const still = matchMedia("(prefers-reduced-motion: reduce)");
+  // The phone dock is fixed; publish its height so the page can clear it.
+  const dock = document.querySelector(".dock");
+  if (dock) new ResizeObserver(() => document.documentElement.style.setProperty("--dock-h", dock.offsetHeight + "px")).observe(dock);
   const engine = () => (!still.matches && window.Motion) || null;
   const ease = [.16, 1, .3, 1];
   const motion = {
     flap(node, value) {
       const m = engine();
-      node.replaceChildren(...Array.from(value, c => Object.assign(document.createElement("span"), { textContent: c })));
-      if (m) m.animate(node.children, { rotateX: [-90, 0], opacity: [0, 1] }, { duration: .32, delay: m.stagger(.018), ease });
+      // Tiles are grouped per word so a narrow board wraps between words, never inside one.
+      const tile = c => Object.assign(document.createElement("span"), { className: "tile", textContent: c });
+      node.replaceChildren(...value.split(/( )/).filter(Boolean).map(part => {
+        if (part === " ") return tile(" ");
+        const word = Object.assign(document.createElement("span"), { className: "word" });
+        word.append(...Array.from(part, tile));
+        return word;
+      }));
+      if (m) m.animate(node.querySelectorAll(".tile"), { rotateX: [-90, 0], opacity: [0, 1] }, { duration: .32, delay: m.stagger(.018), ease });
     },
     flip(node) { const m = engine(); if (m) m.animate(node, { rotateX: [-90, 0], opacity: [0, 1] }, { duration: .34, ease }); },
     rows(nodes) { const m = engine(); if (m && nodes.length) m.animate(nodes, { rotateX: [90, 0], opacity: [0, 1] }, { duration: .34, delay: m.stagger(.14), ease }); },
@@ -199,7 +209,9 @@
     }
     const issueX = x(issue), endX = x(end);
     const veil = !actual || fresh ? node("rect", { x: issueX, y: top, width: right - issueX, height: bottom - top, fill: "url(#veil)", class: "veil" }) : null;
-    if (!actual) label((issueX + right) / 2, top + 16, "Sealed until " + time.format(end), "veil-label");
+    // A high last reading puts its value label at the top of the veil, so the seal note drops to the floor.
+    const lastY = history[last].metres === null ? bottom : y(history[last].metres);
+    if (!actual) label((issueX + right) / 2, lastY < top + 40 ? bottom - 10 : top + 16, "Sealed until " + time.format(end), "veil-label");
     node("line", { x1: left, x2: right, y1: y(500), y2: y(500), class: "threshold" });
     label(left + 6, y(500) - 7, "500 m", "tick-thr", "start");
     node("line", { x1: issueX, x2: issueX, y1: top, y2: bottom, class: "now" });
@@ -228,7 +240,7 @@
       mark = node("g", { class: low ? "actual is-low" : "actual" });
       node("line", { x1: endX, x2: endX, y1: y(500), y2: y(actual.metres), class: "stem" }, mark);
       node("circle", { cx: endX, cy: y(actual.metres), r: 7, class: "hit" }, mark);
-      label(endX - 11, y(actual.metres) + (low ? 18 : -12), metres(actual) + " at " + time.format(end), "dot-label", "end", mark);
+      label(endX - 11, !low ? y(actual.metres) - 12 : y(actual.metres) + 24 < bottom ? y(actual.metres) + 18 : y(500) - 8, metres(actual) + " at " + time.format(end), "dot-label", "end", mark);
       mark.style.transformOrigin = endX + "px " + y(actual.metres) + "px";
     }
     const points = actual ? [...history, actual] : history;
@@ -564,6 +576,10 @@
           plot(history, actual, true);
           setState("revealed");
           announce(el("actual").textContent + ". You: " + el("you").textContent + ". Model: " + el("model").textContent + ".");
+          // On phones the dock is fixed; bring the scored outcome up above it.
+          if (getComputedStyle(el("action").closest(".dock")).position === "fixed") {
+            el("model").scrollIntoView({ block: "nearest", behavior: still.matches ? "auto" : "smooth" });
+          }
         } else await seek(active, scene);
       } catch {
         if (version === revision) fail("The decision could not be verified. Reset this hour to try again.");
