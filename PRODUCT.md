@@ -11,11 +11,11 @@ An airport-bound traveller revisiting a winter night in Delhi.
 
 ## Product Purpose
 
-Let the traveller ask whether they would have left earlier. Show what was known at the time, record a decision, then compare it with the observation exactly two hours later.
+Let the traveller ask whether they would have left earlier. Show what was known at the time, record a decision, then compare it with the observation exactly two hours later. An experimental daily ledger shows how the same frozen model behaves on current reports, checked later against what was observed.
 
 ## Positioning
 
-Historical research replay only. No operational use, travel advice or claims of superior detection.
+Experimental research project. Not an official forecast, warning or aviation product, and not affiliated with the India Meteorological Department, the airport or any airline. Use official sources for travel and flight decisions. No travel advice and no claims of superior detection.
 
 ## Operating Context
 
@@ -23,7 +23,7 @@ A short screen recording and self-guided replay. Make the time in India explicit
 
 ## Capabilities and Constraints
 
-VIDP only. Below 500 m at two hours. Hide future outcomes until commitment. Withhold the probability without both Cedar permits. Keep the final winter sealed until evaluation.
+VIDP only. Below 500 m at two hours. Hide future outcomes until commitment. Withhold the probability without both Cedar permits. Keep the final winter sealed until evaluation. Live entries use the frozen model and policy only, never refitted or tuned on live data.
 
 ## Evidence on Hand
 
