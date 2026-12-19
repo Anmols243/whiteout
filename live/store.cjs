@@ -25,23 +25,34 @@ function fileStore(file) {
   };
 }
 
-function s3Store(bucket, key) {
-  // The AWS SDK v3 ships with the Lambda Node.js runtime; it is not bundled.
-  const { S3Client, GetObjectCommand, PutObjectCommand } = require("@aws-sdk/client-s3");
+// The default AWS SDK v3 comes from the Lambda Node.js runtime.
+function s3Store(bucket, key, sdk = require("@aws-sdk/client-s3")) {
+  const { S3Client, GetObjectCommand, PutObjectCommand } = sdk;
   const client = new S3Client({});
+  let writeCondition;
   return {
     async read() {
+      writeCondition = undefined;
       try {
         const out = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
-        return JSON.parse(await out.Body.transformToString());
+        if (!out.ETag) throw new Error("S3 ledger response has no ETag");
+        const ledger = JSON.parse(await out.Body.transformToString());
+        writeCondition = { IfMatch: out.ETag };
+        return ledger;
       } catch (error) {
-        if (error.name === "NoSuchKey") return null;
+        if (error.name === "NoSuchKey") {
+          writeCondition = { IfNoneMatch: "*" };
+          return null;
+        }
         throw error;
       }
     },
     async write(ledger) {
+      if (!writeCondition) throw new Error("Must read the ledger before writing");
+      const condition = writeCondition;
+      writeCondition = undefined;
       await client.send(new PutObjectCommand({
-        Bucket: bucket, Key: key, Body: serialize(ledger),
+        Bucket: bucket, Key: key, Body: serialize(ledger), ...condition,
         ContentType: "application/json", CacheControl: "no-cache, max-age=0",
       }));
     },

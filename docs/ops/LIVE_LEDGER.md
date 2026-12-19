@@ -24,6 +24,7 @@ The hourly job applies the frozen model and Cedar policy to Delhi IGI (VIDP) rep
 | Reports after the issue time | Never read as inputs |
 | Target report missing | Verification begins 30 minutes after the target. Missing targets stay pending until 12 hours after the target and then become unavailable. Verification requires the exact target timestamp. |
 | Ledger hash, sequence or back-link broken | The run stops without writing. The page shows an integrity failure and no entries |
+| Another run changes the ledger before the write | S3 rejects the stale write. A retry reads the current ledger before writing. |
 
 Withheld entries never store or show a probability.
 
@@ -62,7 +63,7 @@ uv run --locked --python 3.12 --with playwright==1.66.0 pytest -q release/browse
 Credentials stay in the AWS CLI profile, never in the repository.
 
 1. `uv run --no-project --python 3.12 python live/package_lambda.py` stages `dist/lambda/` and re-checks every frozen digest.
-2. `sam deploy --guided --template-file live/template.yaml --stack-name whiteout-live --capabilities CAPABILITY_IAM`. Enter the cost-alert email at the prompt. The template declares a versioned, encrypted bucket with public read for one ledger object, a function scoped to that object, the hourly schedule, 14-day logs and a monthly budget alert.
+2. `sam deploy --guided --template-file live/template.yaml --stack-name whiteout-live --capabilities CAPABILITY_IAM`. Enter the cost-alert email at the prompt. The template declares a versioned, encrypted bucket with public read for one ledger object, a function scoped to that object, the hourly schedule, 14-day logs and a monthly budget alert. The bucket requires conditional writes so concurrent invocations cannot overwrite newer ledger entries.
 3. For a new bucket, initialize `live/ledger.json` from the deployer account before invoking the function. The function has object permissions only, so the missing key may return 403. Generate the empty JSON and upload it to that one key using the S3 **If-None-Match: `*`** precondition to protect any existing ledger. Then manually invoke shortly after an on-the-hour report with payload `{"manual": true}`, and check the function logs and `LedgerUrl` output. [Missing-object behaviour](https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetObject.html) · [Conditional upload](https://docs.aws.amazon.com/cli/latest/reference/s3api/put-object.html#options)
 4. Amplify Hosting: create the app with manual deploy and upload the verified release ZIP. Add a 200 (reverse proxy) rewrite from `/live/ledger.json` to the `LedgerUrl` output. **Verify in the console that Amplify accepts the external 200 rewrite.** If it does not, stop and report rather than changing the page.
 5. Signed-out smoke test at 1366 and 375 px: replay scenes, Cedar permit and sandbox denial, abstention, reveal, disclaimer, and the live panel state.

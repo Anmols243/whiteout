@@ -8,6 +8,7 @@ Description: >
 Parameters:
   AlertEmail:
     Type: String
+    NoEcho: true
     Description: Address for the monthly cost alert (entered at deploy time, never committed).
   MonthlyBudgetUsd:
     Type: Number
@@ -51,6 +52,15 @@ Resources:
             Principal: '*'
             Action: s3:GetObject
             Resource: !Sub '${LedgerBucket.Arn}/live/ledger.json'
+          - Sid: RequireConditionalLedgerWrites
+            Effect: Deny
+            Principal: '*'
+            Action: s3:PutObject
+            Resource: !Sub '${LedgerBucket.Arn}/live/ledger.json'
+            Condition:
+              'Null':
+                s3:if-match: 'true'
+                s3:if-none-match: 'true'
           - Sid: TlsOnly
             Effect: Deny
             Principal: '*'
@@ -72,7 +82,6 @@ Resources:
       Architectures: [x86_64]
       MemorySize: 256
       Timeout: 60
-      ReservedConcurrentExecutions: 1
       Environment:
         Variables:
           LEDGER_BUCKET: !Ref LedgerBucket
