@@ -100,6 +100,12 @@ body[data-state="revealed"] #stage { color: var(--accent) }
 #plot .tick-now { fill: var(--ink); font-weight: 700 }
 #plot .now { stroke: var(--mist); stroke-dasharray: 2 4 }
 #plot .target { stroke: var(--line); stroke-dasharray: 1 3 }
+#plot:focus-visible { outline-offset: -3px }
+#plot .scrub line { stroke: var(--ink); stroke-width: 1; opacity: .45 }
+#plot .scrub circle { fill: none; stroke: var(--ink); stroke-width: 2 }
+#plot .scrub rect { fill: var(--night); stroke: var(--line) }
+#plot .scrub text { fill: var(--ink); font-weight: 700 }
+#plot.is-scrubbing .dot-label, #plot.is-scrubbing .veil-label { visibility: hidden }
 #plot .hatch { stroke: var(--hatch); stroke-width: 2 }
 #plot .veil-label { fill: var(--ink); font-weight: 700 }
 #plot .observed { fill: none; stroke: var(--sea); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round }
@@ -151,7 +157,7 @@ body[data-low="true"] #actual { color: var(--danger) }
 .call button { font-size: .75rem; padding: .5rem }
 .call [aria-checked="true"] { background: var(--ink); color: var(--night); border-color: var(--ink) }
 body:not([data-state="ready"]) .call button { pointer-events: none }
-body[data-state="committed"] .call [aria-checked="false"], body[data-state="revealed"] .call [aria-checked="false"] { opacity: .4 }
+body[data-state="committed"] .call [aria-checked="false"], body[data-state="revealed"] .call [aria-checked="false"] { opacity: .55 }
 #action { position: relative; overflow: hidden; width: 100%; min-height: 54px; border: 0; background: var(--accent); color: var(--on-accent); font-weight: 700; user-select: none; -webkit-user-select: none }
 #action:hover:enabled { background: #a2efb4 }
 #action:disabled { background: var(--faint); color: var(--mist); opacity: 1 }
@@ -220,7 +226,8 @@ footer { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--line)
 .taxi-vis b { font: 700 clamp(1.2rem, 3vmin, 2rem)/1 var(--font-data); color: var(--ink) }
 .taxi-vis.is-sealed b { color: var(--mist) }
 .taxi-vis.is-low b { color: var(--danger) }
-.taxi-live { display: none }
+/* the runway signs are decorative; the same facts ride along each step for screen readers */
+.taxi-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
 @media (max-width: 1200px) { .taxi-station { flex-direction: column; gap: .5rem } }
 .taxi-runway { position: absolute; height: 60%; background: var(--raise); border-inline: 2px solid var(--line) }
 .taxi-threshold { position: absolute; top: 3%; left: 8%; right: 8%; height: 5%; display: flex; justify-content: space-between }
@@ -245,7 +252,7 @@ footer { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--line)
   .taxi-copy { top: 1rem; transform: none; left: .75rem; right: .75rem; width: auto; gap: .6rem; padding: .9rem; background: var(--surface); border: 1px solid var(--faint); z-index: 1 }
   .taxi-steps li:not(.is-on) { display: none }
   .taxi-plate, .taxi-vis { display: none }
-  .taxi-live { display: block; margin-top: .35rem; font: .78rem/1.45 var(--font-data); color: var(--mist) }
+  .taxi-live { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; display: block; margin-top: .35rem; font: .78rem/1.45 var(--font-data); color: var(--mist) }
   .taxi-live b { color: var(--ink) }
   .taxi.is-still .taxi-steps li { display: block }
 }
@@ -281,3 +288,19 @@ footer { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--line)
 .rail a[aria-current="true"]::after { width: 20px; background: var(--ink) }
 .rail-label { position: absolute; right: 32px; padding: .25rem .55rem; background: var(--tile); border: 1px solid var(--faint); font: 700 .72rem/1.2 var(--font-display); letter-spacing: .1em; text-transform: uppercase; color: var(--ink); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity var(--dur-micro) }
 .rail a:hover .rail-label, .rail a:focus-visible .rail-label { opacity: 1 }
+/* how it is built: two lanes of the real pipeline, joined by drawn arrows */
+.how { display: grid; gap: 1.4rem; margin-top: 3rem }
+.lane { display: grid; gap: .6rem }
+.lane-name { font: 700 .78rem/1.2 var(--font-display); letter-spacing: .12em; text-transform: uppercase; color: var(--mist) }
+.flow { list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2.2rem }
+.flow li { position: relative; display: grid; align-content: start; gap: .35rem; padding: .8rem .9rem; background: var(--tile); border: 1px solid var(--faint) }
+.flow b { font: 700 .85rem/1.2 var(--font-display); letter-spacing: .08em; text-transform: uppercase; color: var(--ink) }
+.flow span { font-size: .9rem; color: var(--mist) }
+.flow .flow-gate { border-color: var(--ink) }
+.flow .nb { white-space: nowrap }
+.flow li:not(:last-child)::after { content: ""; position: absolute; top: 50%; left: calc(100% + .4rem); width: 1.4rem; height: 10px; transform: translateY(-50%); background: var(--line); clip-path: polygon(0 40%, 65% 40%, 65% 0, 100% 50%, 65% 100%, 65% 60%, 0 60%) }
+.how-note { color: var(--mist); font-size: .9rem }
+@media (max-width: 760px) {
+  .flow { grid-auto-flow: row; gap: 1.8rem }
+  .flow li:not(:last-child)::after { top: calc(100% + .3rem); left: 50%; width: 10px; height: 1.2rem; transform: translateX(-50%); clip-path: polygon(40% 0, 60% 0, 60% 65%, 100% 65%, 50% 100%, 0 65%, 40% 65%) }
+}

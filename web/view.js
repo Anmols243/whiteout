@@ -210,12 +210,12 @@
     update();
     return { feed(next) { data = next; fill(); } };
   }
-  const runway = taxi();
+  const runway = taxi();
 
   // Section rail: one short tick per section on the right edge. The current section's tick is
   // longer; hover or focus names it; a press jumps there.
   function sectionRail() {
-    const stops = [[".mast", "replay", "Replay"], [".gates", "gates", "Cedar gates"], ["#taxi", "taxi", "Runway"],
+    const stops = [[".mast", "replay", "Replay"], [".gates", "gates", "Cedar gates"], ["#taxi", "taxi", "Runway"], ["#how", "how", "How it is built"],
       ["#comparison", "comparison", "Results"], [".calib", "calibration", "Calibration"], ["footer", "sources", "Sources"]]
       .map(([selector, id, name]) => ({ node: document.querySelector(selector), id, name }))
       .filter(stop => stop.node);
@@ -251,6 +251,41 @@
 
   // Keep the horizon empty between the last input and the exact target.
   // A line across the gap would imply an observation at the intermediate hour.
+  // Chart scrubber: arrow keys or the pointer step through the known readings and the revealed
+  // actual. The sealed future is never in the list, so scrubbing cannot leak it.
+  const cursor = { points: [], at: -1, on: false, box: null };
+  function drawScrub() {
+    const svg = el("plot"), point = cursor.points[cursor.at];
+    svg.querySelector(".scrub")?.remove();
+    svg.classList.toggle("is-scrubbing", cursor.on && !!point);
+    if (!cursor.on || !point) return;
+    const make = (type, attrs, parent) => {
+      const item = document.createElementNS("http://www.w3.org/2000/svg", type);
+      for (const [key, value] of Object.entries(attrs)) item.setAttribute(key, value);
+      return parent.appendChild(item);
+    };
+    const { top, bottom, left, right } = cursor.box;
+    const group = make("g", { class: "scrub", "aria-hidden": "true" }, svg);
+    make("line", { x1: point.x, x2: point.x, y1: top, y2: bottom }, group);
+    make("circle", { cx: point.x, cy: point.y, r: 9 }, group);
+    const pad = 6, above = point.y - 22 > top;
+    const label = make("text", { x: point.x, y: above ? point.y - 18 : point.y + 28, "text-anchor": "middle" }, group);
+    label.textContent = point.label;
+    const box = label.getBBox(), shift = Math.min(right - pad - box.x - box.width, Math.max(left + pad - box.x, 0));
+    label.setAttribute("x", point.x + shift);
+    group.insertBefore(make("rect", { x: box.x + shift - pad, y: box.y - 3, width: box.width + 2 * pad, height: box.height + 6 }, group), label);
+  }
+  function scrubTo(index) {
+    const svg = el("plot"), count = cursor.points.length;
+    if (!count) return;
+    cursor.at = Math.max(0, Math.min(count - 1, index));
+    const point = cursor.points[cursor.at];
+    svg.setAttribute("aria-valuemax", String(count - 1));
+    svg.setAttribute("aria-valuenow", String(cursor.at));
+    svg.setAttribute("aria-valuetext", point.text);
+    drawScrub();
+  }
+
   function plot(history, actual, fresh) {
     const svg = el("plot");
     const width = svg.clientWidth, height = svg.clientHeight;
@@ -323,6 +358,17 @@
       label(endX - 11, !low ? y(actual.metres) - 12 : y(actual.metres) + 24 < bottom ? y(actual.metres) + 18 : y(500) - 8, metres(actual) + " at " + time.format(end), "dot-label", "end", mark);
       mark.style.transformOrigin = endX + "px " + y(actual.metres) + "px";
     }
+    const known = [...history, ...(actual ? [actual] : [])].filter(p => p.metres !== null);
+    const before = cursor.points.length;
+    cursor.box = { top, bottom, left, right };
+    cursor.points = known.map(p => {
+      const at = Date.parse(p.issue);
+      return { x: x(at), y: y(p.metres), label: time.format(at) + " · " + metres(p), text: stamp(at) + ", " + metres(p) };
+    });
+    // A new hour starts at its issue reading; a reveal keeps the reader's place.
+    if (fresh || before !== cursor.points.length || cursor.at < 0) cursor.at = Math.max(0, known.indexOf(history[last]));
+    if (fresh && actual) cursor.at = cursor.points.length - 1;
+    scrubTo(cursor.at);
     const points = actual ? [...history, actual] : history;
     text("description", points.map(p => stamp(Date.parse(p.issue)) + " " + metres(p)).join(". "));
     if (fresh && !actual) lines.forEach(motion.draw);
@@ -465,6 +511,27 @@
     const syncRunway = () => runway?.feed({ history, actual, call, ticket: ticketNow,
       outcome: document.body.dataset.state === "revealed" ? { you: el("you").textContent, model: el("model").textContent } : null });
     new ResizeObserver(() => { plot(history, actual); calibration(); }).observe(document.body);
+    const chart = el("plot");
+    chart.setAttribute("role", "slider");
+    chart.setAttribute("tabindex", "0");
+    chart.setAttribute("aria-valuemin", "0");
+    chart.addEventListener("focus", () => { cursor.on = true; drawScrub(); });
+    chart.addEventListener("blur", () => { cursor.on = false; drawScrub(); });
+    chart.addEventListener("keydown", event => {
+      const step = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[event.key];
+      if (step) scrubTo(cursor.at + step);
+      else if (event.key === "Home") scrubTo(0);
+      else if (event.key === "End") scrubTo(Infinity);
+      else return;
+      event.preventDefault();
+    });
+    chart.addEventListener("pointermove", event => {
+      if (!cursor.points.length || event.pointerType === "touch") return;
+      const px = event.clientX - chart.getBoundingClientRect().left;
+      cursor.on = true;
+      scrubTo(cursor.points.reduce((best, p, i) => Math.abs(p.x - px) < Math.abs(cursor.points[best].x - px) ? i : best, 0));
+    });
+    chart.addEventListener("pointerleave", () => { if (document.activeElement !== chart) { cursor.on = false; drawScrub(); } });
 
     function setState(state) {
       document.body.dataset.state = state;

@@ -142,6 +142,27 @@
         </div>
       </div>
     </section>
+    <section class="how" id="how" aria-labelledby="how-h">
+      <h2 id="how-h">How Whiteout is built</h2>
+      <div class="lane">
+        <p class="lane-name">Offline, in Python</p>
+        <ol class="flow">
+          <li><b>VIDP archive</b><span>Hourly visibility reports for Delhi IGI from the Iowa Environmental Mesonet.</span></li>
+          <li><b>Chronological fit</b><span>A logistic model trained and calibrated on earlier hours only, then frozen.</span></li>
+          <li><b>Two-hour evaluator</b><span>Scores every exact two-hour pair against persistence. The results follow below.</span></li>
+          <li><b>Release bundle</b><span>Model, Cedar policy and runtime, each pinned by <span class="nb">SHA-256</span>, plus the four scenes.</span></li>
+        </ol>
+      </div>
+      <div class="lane">
+        <p class="lane-name">In your browser, from static files</p>
+        <ol class="flow">
+          <li><b>Your call</b><span>Made and sealed while everything after the issue hour stays unloaded.</span></li>
+          <li class="flow-gate"><b>Cedar gate</b><span>Cedar runs as WebAssembly. A denial leaves the probability blank.</span></li>
+          <li><b>Reveal</b><span>The archived reading two hours on loads and scores both calls.</span></li>
+        </ol>
+      </div>
+      <p class="how-note">The browser only downloads files, so your call never leaves this page, and every hour shown is from the archive.</p>
+    </section>
     <section id="comparison" tabindex="-1">
       <h2>How did the model compare?</h2>
       <div id="final-results" hidden></div>
