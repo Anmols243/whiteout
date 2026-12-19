@@ -87,7 +87,7 @@
     const T = { ground: 620, stations: [96, 168, 240, 312], runway: 372, lift: [452, 520] };
     const clamp = v => Math.min(1, Math.max(0, v)), smooth = t => t * t * (3 - 2 * t);
     const narrowQuery = matchMedia("(max-width: 640px), (max-aspect-ratio: 4/5)");
-    let narrow = narrowQuery.matches, frame = 0, near = false;
+    let narrow = narrowQuery.matches, frame = 0, near = false, data = null, plates = [], vis = null;
     const jetY = () => narrow ? 66 : 42;
     const taxiX = y => {
       const s = (a, b) => smooth(clamp((y - a) / (b - a)));
@@ -104,9 +104,12 @@
         ground.append(item);
         return item;
       };
-      const rx = taxiX(T.runway), half = narrow ? 34 : 17;
+      const rx = taxiX(T.runway), half = narrow ? 34 : 12;
       const runway = add("taxi-runway", { top: at(T.runway), left: rx - half + "%", right: 100 - rx - half + "%" });
       runway.innerHTML = '<span class="taxi-threshold">' + "<span></span>".repeat(8) + '</span><span class="taxi-designator">28</span><span class="taxi-centre"></span>';
+      // The actual reading stands beside the runway, clear of the centreline the jet rolls along.
+      vis = add("taxi-vis", { top: at(T.runway + 34), left: "calc(" + (rx + half) + "% + 1.5rem)" });
+      vis.append(document.createElement("small"), document.createElement("b"));
       const points = [];
       for (let y = 0; y <= T.runway + 4; y += 2) points.push(taxiX(y).toFixed(3) + "," + y);
       const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -123,9 +126,48 @@
       for (let y = 8; y < T.runway - 6; y += 22) {
         const x = taxiX(y), gap = narrow ? 30 : 13;
         add("taxi-light", { top: at(y), left: "calc(" + x + "% - " + gap + "vmin)" });
-        add("taxi-light", { top: at(y), left: "calc(" + x + "% + " + gap + "vmin)" });
+        // The right-hand edge light gives way to the station signs.
+        if (!T.stations.some(s => Math.abs(y - s) < 14)) add("taxi-light", { top: at(y), left: "calc(" + x + "% + " + gap + "vmin)" });
       }
-      T.stations.forEach((y, i) => add("taxi-mark", { top: at(y), left: "calc(" + taxiX(y) + "% + " + (narrow ? 7 : 4) + "vmin)" }, "0" + (i + 1)));
+      plates = T.stations.map((y, i) => {
+        const station = add("taxi-station", { top: at(y), left: "calc(" + taxiX(y) + "% + clamp(55px, 11vmin, 95px) + 1rem)" });
+        station.append(Object.assign(document.createElement("span"), { className: "taxi-mark", textContent: "0" + (i + 1) }));
+        return station.appendChild(Object.assign(document.createElement("dl"), { className: "taxi-plate" }));
+      });
+      fill();
+    }
+    // Live replay facts for each station. The future stays sealed until the reader reveals it.
+    function fill() {
+      if (!data || !vis) return;
+      const { history, actual, call, ticket, outcome } = data;
+      const last = history?.[history.length - 1];
+      const end = last ? time.format(Date.parse(last.issue) + 2 * H) : "";
+      const p = ticket?.decision.probability;
+      const shown = actual ? metres(actual) : end ? "Sealed" : "Loading";
+      const low = !!actual && actual.metres !== null && actual.metres < 500;
+      const facts = [
+        history ? history.map(h => [time.format(Date.parse(h.issue)), metres(h)]) : [["Reports", "Loading"]],
+        [["You", call === "yes" ? "Below 500 m" : call === "no" ? "500 m or more" : "No call yet"],
+          ["Model", !ticket ? "Sealed" : p === null ? "Withheld" : percent(p) + "% risk"]],
+        ticket?.policy ? ticket.policy.traces.map(t => [t.action, t.decision]) : [["Cedar", ticket ? "No trace" : "Checks on commit"]],
+        outcome ? [["You", outcome.you], ["Model", outcome.model]] : [["You", "Sealed"], ["Model", "Sealed"]],
+      ];
+      plates.forEach((plate, i) => plate.replaceChildren(...facts[i].flatMap(([k, v]) => {
+        const dd = Object.assign(document.createElement("dd"), { textContent: v });
+        return [Object.assign(document.createElement("dt"), { textContent: k }), dd];
+      })));
+      steps.forEach((step, i) => {
+        if (i === 3) facts[3] = [["Actual " + end, actual ? metres(actual) : "Sealed"], ...(outcome ? facts[3] : [])];
+        const live = step.querySelector(".taxi-live") || step.appendChild(Object.assign(document.createElement("span"), { className: "taxi-live" }));
+        live.replaceChildren(...facts[i].flatMap(([k, v], n) => {
+          const value = Object.assign(document.createElement("b"), { textContent: v, className: i === 3 && n === 0 && low ? "is-low" : "" });
+          return [(n ? " · " : "") + k + " ", value];
+        }));
+      });
+      vis.firstChild.textContent = end ? "Actual " + end + " IST" : "Actual";
+      vis.lastChild.textContent = shown;
+      vis.classList.toggle("is-low", low);
+      vis.classList.toggle("is-sealed", !actual);
     }
     function draw(p) {
       const w = stage.clientWidth, h = stage.clientHeight;
@@ -166,8 +208,9 @@
     section.classList.toggle("is-still", still.matches);
     paint();
     update();
+    return { feed(next) { data = next; fill(); } };
   }
-  taxi();
+  const runway = taxi();
 
   // Keep the horizon empty between the last input and the exact target.
   // A line across the gap would imply an observation at the intermediate hour.
@@ -381,11 +424,15 @@
       }
       dates.get(slot.date).push(slot);
     }
-    let history, actual, active, scene, call = null, issued = null, revision = 0;
+    let history, actual, active, scene, call = null, issued = null, revision = 0, ticketNow = null;
+    const syncRunway = () => runway?.feed({ history, actual, call, ticket: ticketNow,
+      outcome: document.body.dataset.state === "revealed" ? { you: el("you").textContent, model: el("model").textContent } : null });
     new ResizeObserver(() => { plot(history, actual); calibration(); }).observe(document.body);
 
     function setState(state) {
       document.body.dataset.state = state;
+      if (state === "loading") ticketNow = null;
+      syncRunway();
       const order = ["ready", "committed", "gated", "revealed"];
       const at = state === "committed" ? 2 : order.indexOf(state);
       document.querySelectorAll(".story li").forEach((item, i) => {
@@ -395,6 +442,7 @@
     }
     function setCall(value) {
       call = value;
+      syncRunway();
       for (const button of document.querySelectorAll("[data-call]")) button.setAttribute("aria-checked", String(button.dataset.call === value));
     }
     function announce(message) {
@@ -545,6 +593,7 @@
             : "No low visibility alert at the fixed cutoff."));
           text("stage", probability === null ? "Abstention committed" : "Forecast committed");
           record(ticket);
+          ticketNow = ticket;
           showPolicy(ticket, scene, saved);
           text("action-label", "Reveal actual");
           text("hint", "Press to reveal " + time.format(Date.parse(ticket.issue) + 2 * H) + " IST");

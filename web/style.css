@@ -197,7 +197,7 @@ tr > :first-child { text-align: left; padding-left: 0 }
 footer { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--line); color: var(--mist); font-size: .78rem }
 
 /* from report to runway: the taxiing jet section */
-.taxi { position: relative; height: 340vh; margin-top: 3rem }
+.taxi { position: relative; height: 240vh; margin: 3rem calc(50% - 50vw) 0 }
 .taxi::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: var(--ink); z-index: 2 }
 .taxi.is-still { height: auto }
 .taxi-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden }
@@ -207,7 +207,19 @@ footer { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--line)
 .taxi-tyres { fill: none; stroke: rgb(0 0 0 / .35); stroke-width: 22; vector-effect: non-scaling-stroke }
 .taxi-line { fill: none; stroke: var(--mist); stroke-width: 3; vector-effect: non-scaling-stroke }
 .taxi-light { position: absolute; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: var(--accent) }
-.taxi-mark { position: absolute; transform: translateY(-50%); font: 700 clamp(2rem, 6vmin, 3.5rem)/1 var(--font-data); color: var(--ink); opacity: .55 }
+.taxi-station { position: absolute; transform: translateY(-1.2rem); display: flex; align-items: flex-start; gap: 1rem }
+.taxi-mark { font: 700 clamp(2rem, 6vmin, 3.5rem)/1 var(--font-data); color: var(--ink); opacity: .55 }
+.taxi-plate { display: grid; grid-template-columns: auto auto; gap: .2rem 1.2rem; padding: .6rem .8rem; background: var(--tile); border: 1px solid var(--faint); font: .8rem/1.35 var(--font-data); white-space: nowrap }
+.taxi-plate dt { color: var(--mist) }
+.taxi-plate dd { color: var(--ink); font-weight: 700; text-align: right }
+.taxi-plate .is-low, .taxi-live .is-low { color: var(--danger) }
+.taxi-vis { position: absolute; transform: translateY(-50%); display: grid; justify-items: start; gap: .5rem; padding: .8rem 1rem; background: var(--tile); border: 1px solid var(--faint); white-space: nowrap }
+.taxi-vis small { font: 700 .75rem/1 var(--font-display); letter-spacing: .12em; text-transform: uppercase; color: var(--mist) }
+.taxi-vis b { font: 700 clamp(1.2rem, 3vmin, 2rem)/1 var(--font-data); color: var(--ink) }
+.taxi-vis.is-sealed b { color: var(--mist) }
+.taxi-vis.is-low b { color: var(--danger) }
+.taxi-live { display: none }
+@media (max-width: 1200px) { .taxi-station { flex-direction: column; gap: .5rem } }
 .taxi-runway { position: absolute; height: 60%; background: var(--raise); border-inline: 2px solid var(--line) }
 .taxi-threshold { position: absolute; top: 3%; left: 8%; right: 8%; height: 5%; display: flex; justify-content: space-between }
 .taxi-threshold span { width: 7%; background: var(--ink) }
@@ -230,6 +242,9 @@ footer { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--line)
   .taxi-jet { top: 66% }
   .taxi-copy { top: 1rem; transform: none; left: .75rem; right: .75rem; width: auto; gap: .6rem; padding: .9rem; background: var(--surface); border: 1px solid var(--faint); z-index: 1 }
   .taxi-steps li:not(.is-on) { display: none }
+  .taxi-plate, .taxi-vis { display: none }
+  .taxi-live { display: block; margin-top: .35rem; font: .78rem/1.45 var(--font-data); color: var(--mist) }
+  .taxi-live b { color: var(--ink) }
   .taxi.is-still .taxi-steps li { display: block }
 }
 
