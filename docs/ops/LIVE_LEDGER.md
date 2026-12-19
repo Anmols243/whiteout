@@ -1,12 +1,12 @@
 # Whiteout live ledger
 
-**Status, 19 December 2026.** The experimental ledger is local. The 18 December historical replay is hosted on GitHub Pages. The cloud deployment below is planned.
+**Status, 20 December 2026.** The experimental ledger runs in AWS Mumbai (`ap-south-1`) and is served by AWS Amplify Hosting alongside the replay. [Deployment record](RUNBOOK.md#aws-deployment-on-2026-12-20)
 
 ## What it does
 
 The hourly job applies the frozen model and Cedar policy to Delhi IGI (VIDP) reports. A run appends at most one entry per issue hour and verifies all due pending entries against their exact two-hour reports. Misses, false alerts and withheld entries stay in the ledger. The job uses the existing model, calibration and cutoff.
 
-- **Planned schedule** runs every hour at minute 40 UTC (minute 10 IST). It uses the scheduler's original invocation time to identify the issue hour across retries. An 18:40 UTC run handles the 18:00 UTC issue (23:30 IST) and its 20:00 UTC target (01:30 IST next day). [Scheduler context attributes](https://docs.aws.amazon.com/scheduler/latest/UserGuide/managing-schedule-context-attributes.html)
+- **Amazon EventBridge Scheduler** invokes AWS Lambda every hour at minute 40 UTC (minute 10 IST). It uses the scheduler's original invocation time to identify the issue hour across retries. An 18:40 UTC run handles the 18:00 UTC issue (23:30 IST) and its 20:00 UTC target (01:30 IST next day). [Scheduler context attributes](https://docs.aws.amazon.com/scheduler/latest/UserGuide/managing-schedule-context-attributes.html)
 - **Source:** Iowa Environmental Mesonet `asos.py`, station VIDP, METAR, `report_type=3`, the same query family as the training archive. One request per run.
 - **Parser and features:** `live/metar.cjs` and `live/core.cjs` port `whiteout/archive.py` and `whiteout/features.py`. Parity is tested against the Python code on the full 2023-24 and 2024-25 development winters.
 - **Scoring and release:** the unchanged `web/model.js` and `web/cedar.js`, loaded only if their digests match the freeze. The Cedar WASM build for Node.js is pinned to 4.16.0 and must match the release WASM digest.
@@ -44,7 +44,7 @@ Outcomes include `alert_low_observed`, `false_alert`, `miss`, `no_alert_none_obs
 
 ## Page
 
-The release page adds a **Live ledger** panel (`release/overlay/today.html`, `web/live.js`). It fetches `live/ledger.json` from the same origin, checks the hash chain in append order and renders entries in issue-time order. The panel marks the newest entry stale once its issue is more than 2.5 hours old. Other states cover a released probability, withheld decision with policy IDs, integrity failure and unavailable ledger. The ledger file is generated data served beside the verified ZIP. The existing GitHub Pages deployment contains the historical replay from 18 December.
+The release page adds a **Live ledger** panel (`release/overlay/today.html`, `web/live.js`). It fetches `live/ledger.json` from the same origin, checks the hash chain in append order and renders entries in issue-time order. The panel marks the newest entry stale once its issue is more than 2.5 hours old. Other states cover a released probability, withheld decision with policy IDs, integrity failure and unavailable ledger. The ledger file is generated in Amazon S3 and served beside the verified ZIP through an Amplify HTTP 200 rewrite. [Live ledger JSON](https://main.d4o47gojm9ds8.amplifyapp.com/live/ledger.json)
 
 ## Tests
 

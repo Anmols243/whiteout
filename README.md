@@ -1,6 +1,6 @@
 # Whiteout
 
-Whiteout is a historical forecasting replay for airport-bound travellers, built by Monolith builders for Winter Hacks 2026. It uses archived Delhi IGI airport weather reports to estimate the probability that prevailing visibility will be below **500 metres exactly two hours after the issue time**. [Open the live replay on GitHub Pages](https://anmols243.github.io/whiteout/)
+Whiteout is a historical forecasting replay for airport-bound travellers, built by Monolith builders for Winter Hacks 2026. It uses Delhi IGI airport weather reports to estimate the probability that prevailing visibility will be below **500 metres exactly two hours after the issue time**. The site also shows an experimental hourly ledger for the same research question. [Open Whiteout on AWS Amplify Hosting](https://main.d4o47gojm9ds8.amplifyapp.com/)
 
 Would I have left earlier for Delhi airport that winter night? Commit a forecast or abstention, inspect the Cedar decision, then reveal the observed outcome. The first replay starts at **23:30 IST on 28 December 2025**, when VIDP reported **600 m**. At **01:30 IST on 29 December**, the two-hour target was **250 m**. Whiteout is for historical research only.
 
@@ -15,7 +15,7 @@ The frozen 2025–26 evaluation showed **35.26% Brier skill** against calibrated
 
 ## Build and preview
 
-Run these PowerShell commands from the repository root with `uv` and Python 3.12. The build uses the Python standard library, the vendored Cedar WASM runtime, and the committed scene extracts and saved decisions. It builds the current checkout from tracked inputs. GitHub Pages still serves the 18 December replay build.
+Run these PowerShell commands from the repository root with `uv` and Python 3.12. The build uses the Python standard library, the vendored Cedar WASM runtime, and the committed scene extracts and saved decisions. It builds the current checkout from tracked inputs. The hosted live ledger is generated separately from the ZIP.
 
 ```powershell
 $preview = New-Item -ItemType Directory -Path (Join-Path ([System.IO.Path]::GetTempPath()) ('whiteout-preview-' + [guid]::NewGuid()))
@@ -52,7 +52,9 @@ The research workspace can use `uv run --locked --python 3.12 python tools/recou
 
 ## Cedar and hosting
 
-Cedar WASM runs `ReleaseModel` and `ShowForecast` in the browser before the interface displays a saved forecast. Both decisions must allow without diagnostic errors. On denial the interface gives the reason and leaves the probability blank. The sandbox lets visitors raise the minimum supporting sample count and see a separate policy decision. Hosted assets are publicly inspectable. [Deployment record](docs/ops/RUNBOOK.md#live-deployment-on-2026-12-18)
+Cedar WASM runs `ReleaseModel` and `ShowForecast` in the browser before the interface displays a saved forecast. Both decisions must allow without diagnostic errors. On denial the interface gives the reason and leaves the probability blank. The sandbox lets visitors raise the minimum supporting sample count and see a separate policy decision. Hosted assets are publicly inspectable.
+
+AWS Amplify Hosting serves the replay. Amazon EventBridge Scheduler invokes AWS Lambda hourly at minute 40 UTC. Lambda applies the frozen model and Cedar release policy, then writes the result to the ledger in Amazon S3. Amplify proxies `/live/ledger.json` to that single public S3 object, and the browser checks the ledger's hash chain before displaying entries. [Deployment record](docs/ops/RUNBOOK.md#aws-deployment-on-2026-12-20)
 
 ## Evaluation
 
