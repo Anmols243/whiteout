@@ -31,11 +31,18 @@ uv run --no-project --python 3.12 python -m http.server 8040 --bind 127.0.0.1 --
 
 Open [the local preview](http://127.0.0.1:8040/). Choose **Winter night**, click **Commit forecast**, then **Reveal actual**. Try **Abstention**, **Random day**, or **Review case** to see the missing-history refusal, seeded day, and worst issued miss. The full-winter replay and source archive stay in the private research workspace. [Release asset register](docs/ops/RELEASE_ASSETS.md)
 
-Run the standalone ZIP and browser checks from the same checkout. The browser tests require an installed Chromium browser or Microsoft Edge.
+### Test a fresh clone
+
+Use Node.js 20 or newer, npm, `uv` with Python 3.12, and an installed Chromium browser or Microsoft Edge. Set `WHITEOUT_BROWSER` to the browser executable if automatic discovery fails. Run these commands from the repository root. The Python and packaged replay suites use separate invocations because both suites contain a module named `test_replay.py`.
 
 ```powershell
-uv run --locked --python 3.12 --with playwright==1.66.0 pytest -q release/test_replay.py release/browser_replay.py
+npm ci --prefix live
+npm test --prefix live
+uv run --locked --python 3.12 --with playwright==1.66.0 pytest -q -rs
+uv run --locked --python 3.12 --with playwright==1.66.0 pytest -q -rs release/test_replay.py release/browser_replay.py release/browser_live.py
 ```
+
+The policy tests stage the checked-in Cedar adapter with the npm-locked WASM runtime and exercise real authorizations with synthetic inputs. The packaged browser tests exercise the shipped replay and ledger panel. Pytest reports explicit skips for private development snapshot comparisons, the private baseline freeze check, and browser parity over the full private development replay. [Private research checks](docs/planning/REPLAY.md#private-research-checks)
 
 The research workspace can use `uv run --locked --python 3.12 python tools/recount.py` to compare a temporary recount against the saved evidence. The full evaluation requires the original private snapshots and receipts. The replay guide describes the recount and the mixed-line-ending option for the recorded Windows checkout. [Research replay and verification](docs/planning/REPLAY.md)
 

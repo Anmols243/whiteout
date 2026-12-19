@@ -49,15 +49,15 @@ The Phase 4 package has no Cedar authorizer. All individual scores stay withheld
 
 Keep `local/replay/` private. This build includes full development scrubbing and per-issue files. Redistribution rights are **NOT VERIFIED**. No part of this directory is approved for hosting or Git. See [data notes](../data.md) for the IEM archive and prior exploration.
 
-## Checks
+## Private research checks
 
-Run after building locally. The browser suite uses Playwright with the installed browser, intercepting a root URL and a nested path to serve only local files. It checks the rendered comparison against the private Phase 1 receipt.
+Run the [fresh-clone suite](../../README.md#test-a-fresh-clone) for the public build. With the private packages already built, the commands below also check full-winter browser parity, development replay against the Phase 1 receipt, and Cedar receipts in both inference and saved mode. The legacy browser tests report explicit skips for absent private packages.
 
 ```powershell
-uv run --locked --python 3.12 --with playwright==1.66.0 pytest -q
-node --test .planning/spikes/001-whiteout-gate/cedar.test.cjs
 $env:WHITEOUT_SAVED='1'
-uv run --locked --python 3.12 --with playwright==1.66.0 pytest -q tests/browser_replay.py tests/browser_cedar.py
+uv run --locked --python 3.12 --with playwright==1.66.0 pytest -q -rs tests/test_policy.py tests/browser_replay.py tests/browser_cedar.py
 ```
+
+The original gate spike lives in the ignored `.planning/` research directory.
 
 The interface uses native HTML controls and SVG. Development and review were assisted by OpenAI Codex.
