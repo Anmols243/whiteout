@@ -1,0 +1,9 @@
+{
+  "name": "whiteout-live",
+  "private": true,
+  "description": "Daily Whiteout ledger job: frozen model, Cedar release checks, hash-chained ledger.",
+  "license": "UNLICENSED",
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test test/*.test.cjs" },
+  "dependencies": { "@cedar-policy/cedar-wasm": "4.16.0" }
+}
