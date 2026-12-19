@@ -64,6 +64,101 @@
   }
   fog();
 
+  // From report to runway: a jet taxis past the four steps as the page scrolls.
+  // Adapted from the 21st.dev taxiing-jet-steps component. The stage holds the
+  // screen; the ground moves under a jet that stays put, then the jet turns onto
+  // the runway, speeds up and lifts off. Reduced motion: one still frame.
+  function taxi() {
+    const section = el("taxi");
+    if (!section) return;
+    const stage = section.querySelector(".taxi-stage"), ground = section.querySelector(".taxi-ground");
+    const [shadow, jet] = section.querySelectorAll(".taxi-jet");
+    const steps = [...section.querySelectorAll(".taxi-steps li")];
+    const T = { ground: 620, stations: [96, 168, 240, 312], runway: 372, lift: [452, 520] };
+    const clamp = v => Math.min(1, Math.max(0, v)), smooth = t => t * t * (3 - 2 * t);
+    const narrowQuery = matchMedia("(max-width: 640px), (max-aspect-ratio: 4/5)");
+    let narrow = narrowQuery.matches, frame = 0, near = false;
+    const jetY = () => narrow ? 66 : 42;
+    const taxiX = y => {
+      const s = (a, b) => smooth(clamp((y - a) / (b - a)));
+      const base = narrow ? 50 : 66, bend = narrow ? 12 : 8;
+      return base - bend * s(130, 180) + bend * 1.25 * s(206, 270);
+    };
+    const taxiY = p => 28 + 500 * (.76 * p + .24 * p ** 4);
+    const at = y => (y / T.ground * 100).toFixed(4) + "%";
+    function paint() {
+      ground.replaceChildren();
+      const add = (cls, styles, content = "") => {
+        const item = Object.assign(document.createElement("span"), { className: cls, textContent: content });
+        Object.assign(item.style, styles);
+        ground.append(item);
+        return item;
+      };
+      const rx = taxiX(T.runway), half = narrow ? 34 : 17;
+      const runway = add("taxi-runway", { top: at(T.runway), left: rx - half + "%", right: 100 - rx - half + "%" });
+      runway.innerHTML = '<span class="taxi-threshold">' + "<span></span>".repeat(8) + '</span><span class="taxi-designator">28</span><span class="taxi-centre"></span>';
+      const points = [];
+      for (let y = 0; y <= T.runway + 4; y += 2) points.push(taxiX(y).toFixed(3) + "," + y);
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 100 " + T.ground);
+      svg.setAttribute("preserveAspectRatio", "none");
+      svg.setAttribute("class", "taxi-paint");
+      for (const cls of ["taxi-tyres", "taxi-line"]) {
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+        line.setAttribute("points", points.join(" "));
+        line.setAttribute("class", cls);
+        svg.append(line);
+      }
+      ground.append(svg);
+      for (let y = 8; y < T.runway - 6; y += 22) {
+        const x = taxiX(y), gap = narrow ? 30 : 13;
+        add("taxi-light", { top: at(y), left: "calc(" + x + "% - " + gap + "vmin)" });
+        add("taxi-light", { top: at(y), left: "calc(" + x + "% + " + gap + "vmin)" });
+      }
+      T.stations.forEach((y, i) => add("taxi-mark", { top: at(y), left: "calc(" + taxiX(y) + "% + " + (narrow ? 7 : 4) + "vmin)" }, "0" + (i + 1)));
+    }
+    function draw(p) {
+      const w = stage.clientWidth, h = stage.clientHeight;
+      const y = taxiY(p), x = taxiX(y);
+      const angle = 180 - Math.atan2((taxiX(y + 2) - taxiX(y - 2)) / 100 * w, .04 * h) * 180 / Math.PI;
+      const up = smooth(clamp((y - T.lift[0]) / (T.lift[1] - T.lift[0])));
+      ground.style.transform = "translate3d(0, " + (-(y - jetY()) / T.ground * 100).toFixed(3) + "%, 0)";
+      const place = "translate3d(" + (x / 100 * w).toFixed(1) + "px, 0, 0) translate(-50%, -50%)";
+      jet.style.transform = place + " rotate(" + angle.toFixed(2) + "deg) scale(" + (1 + up * .32).toFixed(4) + ")";
+      const off = h * (.05 + up * .16);
+      shadow.style.transform = place + " translate(" + (-off * .9).toFixed(1) + "px, " + (off * .8).toFixed(1) + "px) rotate(" +
+        angle.toFixed(2) + "deg) scale(" + (1 - up * .08).toFixed(4) + ")";
+      shadow.style.opacity = (.62 * (1 - up * .85)).toFixed(3);
+      shadow.style.filter = "blur(" + (2 + up * 12).toFixed(1) + "px)";
+      const active = Math.max(0, T.stations.reduce((n, s) => y >= s - 6 ? n + 1 : n, 0) - 1);
+      steps.forEach((step, i) => {
+        step.classList.toggle("is-on", i === active || (!narrow && i < active));
+        step.classList.toggle("is-now", i === active);
+      });
+    }
+    function update() {
+      frame = 0;
+      if (still.matches) {
+        draw(.42);
+        steps.forEach(step => step.classList.add("is-on"));
+        return;
+      }
+      const box = section.getBoundingClientRect();
+      draw(clamp(-box.top / Math.max(1, box.height - stage.clientHeight)));
+    }
+    const request = () => { if (near && !frame) frame = requestAnimationFrame(update); };
+    new IntersectionObserver(([entry]) => { near = entry.isIntersecting; request(); }, { rootMargin: "50% 0px" }).observe(section);
+    addEventListener("scroll", request, { passive: true });
+    addEventListener("resize", () => { narrow = narrowQuery.matches; paint(); near = true; request(); });
+    for (const query of [narrowQuery, still]) query.addEventListener("change", () => {
+      narrow = narrowQuery.matches; section.classList.toggle("is-still", still.matches); paint(); update();
+    });
+    section.classList.toggle("is-still", still.matches);
+    paint();
+    update();
+  }
+  taxi();
+
   // Keep the horizon empty between the last input and the exact target.
   // A line across the gap would imply an observation at the intermediate hour.
   function plot(history, actual, fresh) {

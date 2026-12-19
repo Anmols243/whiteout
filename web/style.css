@@ -40,7 +40,7 @@ button:disabled, select:disabled { opacity: .55; cursor: default }
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 800' preserveAspectRatio='none'%3E%3Cfilter id='b' x='-50%25' y='-50%25' width='200%25' height='200%25'%3E%3CfeGaussianBlur stdDeviation='70'/%3E%3C/filter%3E%3Cg filter='url(%23b)' fill='white'%3E%3Cellipse cx='200' cy='160' rx='260' ry='120' opacity='.9'/%3E%3Cellipse cx='760' cy='120' rx='340' ry='90' opacity='.7'/%3E%3Cellipse cx='1050' cy='420' rx='220' ry='200' opacity='.8'/%3E%3Cellipse cx='480' cy='520' rx='380' ry='110' opacity='.6'/%3E%3Cellipse cx='150' cy='690' rx='240' ry='120' opacity='.75'/%3E%3Cellipse cx='900' cy='730' rx='300' ry='90' opacity='.65'/%3E%3C/g%3E%3C/svg%3E") center / cover no-repeat }
 .fog-grain { position: absolute; inset: 0; opacity: .035; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95  0 0 0 0 .93  0 0 0 0 .89  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 240px 240px }
 
-h2 { font: 700 1.1rem/1.2 var(--font-display); letter-spacing: .1em; text-transform: uppercase; color: var(--ink); padding-bottom: .4rem; border-bottom: 1px solid var(--line) }
+h2 { font: 700 1.25rem/1.2 var(--font-display); letter-spacing: .1em; text-transform: uppercase; color: var(--ink); padding-bottom: .4rem; border-bottom: 1px solid var(--line) }
 
 /* masthead and flap strip */
 .mast { display: flex; align-items: flex-end; flex-wrap: wrap; gap: .4rem 1.4rem; padding: 1.1rem 0 .6rem }
@@ -190,6 +190,43 @@ table { width: 100%; border-collapse: collapse; text-align: right; white-space: 
 th, td { padding: .6rem .7rem; border-bottom: 1px solid var(--faint); font-weight: 400 }
 tr > :first-child { text-align: left; padding-left: 0 }
 footer { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--line); color: var(--mist); font-size: .78rem }
+
+/* from report to runway: the taxiing jet section */
+.taxi { position: relative; height: 340vh; margin-top: 3rem }
+.taxi::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: var(--ink); z-index: 2 }
+.taxi.is-still { height: auto }
+.taxi-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden }
+.taxi.is-still .taxi-stage { position: relative }
+.taxi-ground { position: absolute; left: 0; right: 0; top: 0; height: 620%; background: var(--surface); will-change: transform }
+.taxi-paint { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible }
+.taxi-tyres { fill: none; stroke: rgb(0 0 0 / .35); stroke-width: 22; vector-effect: non-scaling-stroke }
+.taxi-line { fill: none; stroke: var(--mist); stroke-width: 3; vector-effect: non-scaling-stroke }
+.taxi-light { position: absolute; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: var(--accent) }
+.taxi-mark { position: absolute; transform: translateY(-50%); font: 700 clamp(2rem, 6vmin, 3.5rem)/1 var(--font-data); color: var(--ink); opacity: .55 }
+.taxi-runway { position: absolute; height: 60%; background: var(--raise); border-inline: 2px solid var(--line) }
+.taxi-threshold { position: absolute; top: 3%; left: 8%; right: 8%; height: 5%; display: flex; justify-content: space-between }
+.taxi-threshold span { width: 7%; background: var(--ink) }
+.taxi-designator { position: absolute; top: 9%; left: 50%; transform: translateX(-50%); font: 700 clamp(2.5rem, 9vmin, 5rem)/1 var(--font-data); color: var(--ink) }
+.taxi-centre { position: absolute; top: 16%; bottom: 0; left: 50%; border-left: 3px dashed var(--ink); opacity: .7 }
+.taxi-jet { position: absolute; left: 0; top: 42%; width: clamp(110px, 22vmin, 190px); aspect-ratio: 1; will-change: transform }
+.taxi-jet svg { width: 100%; height: 100%; fill: var(--ink) }
+.taxi-jet--shadow svg { fill: #000 }
+.taxi-copy { position: absolute; left: clamp(1rem, 4vw, 3rem); top: 50%; transform: translateY(-50%); width: min(40%, 30rem); display: grid; gap: 1.2rem }
+.taxi-copy h2 { font-size: clamp(1.6rem, 3.4vw, 2.6rem); border: 0; padding: 0; letter-spacing: .04em; text-wrap: balance }
+.taxi-steps { display: grid; gap: .9rem }
+.taxi-steps li { opacity: .7; padding-left: .8rem; border-left: 2px solid var(--faint); transition: opacity 300ms var(--ease-out), border-color 300ms var(--ease-out) }
+.taxi-steps li.is-on { opacity: 1; border-color: var(--line) }
+.taxi-steps li.is-now { border-color: var(--accent) }
+.taxi-step { display: flex; gap: .7rem; align-items: baseline; font: 700 .85rem/1.2 var(--font-display); text-transform: uppercase; letter-spacing: .08em }
+.taxi-step span { font: 700 .85rem/1.2 var(--font-data); color: var(--mist) }
+.taxi-steps li.is-now .taxi-step span { color: var(--accent) }
+.taxi-steps p { color: var(--mist); font-size: .95rem; max-width: 40ch; margin-top: .2rem }
+@media (max-width: 640px), (max-aspect-ratio: 4/5) {
+  .taxi-jet { top: 66% }
+  .taxi-copy { top: 1rem; transform: none; left: .75rem; right: .75rem; width: auto; gap: .6rem; padding: .9rem; background: var(--surface); border: 1px solid var(--faint); z-index: 1 }
+  .taxi-steps li:not(.is-on) { display: none }
+  .taxi.is-still .taxi-steps li { display: block }
+}
 
 @media (max-width: 1100px) {
   #instrument { grid-template-columns: minmax(0, 1fr) 320px; grid-template-areas: "scenes scenes" "chart decision" "story decision" "gates gates" "controls controls" }
