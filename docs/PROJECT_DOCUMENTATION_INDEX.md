@@ -11,6 +11,7 @@ AWS Amplify Hosting serves the four-scene release and experimental hourly ledger
 | [Product requirements](planning/PRD.md) | Replay scope and acceptance |
 | [Evaluation preregistration](planning/EVALUATION_GATE.md) | Approved split fallback, minimal Cedar probe, decision rules and replay behaviour |
 | [Frozen candidate](planning/FROZEN_CANDIDATE.md) | Calibration, browser parity and artifact hashes |
+| [Future work](future-work.md) | Development-only v2 comparison and next-winter preregistration |
 | [Final winter scorecard](../reports/scorecard.md) | Counts, uncertainty, calibration, hourly coverage, policy decisions and reconciliation |
 | [Hackathon write-up](submission.md) | Submission draft and evidence links |
 | [Release asset register](ops/RELEASE_ASSETS.md) | Candidate contents, redistribution basis and private exclusions |
