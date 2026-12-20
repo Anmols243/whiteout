@@ -57,8 +57,6 @@
       if (veil) m.animate(veil, { clipPath: ["inset(0 0 0 0)", "inset(0 0 0 100%)"] }, { duration: .65, ease }).then(() => veil.remove());
       if (mark) m.animate(mark, { opacity: [0, 1], scale: [.4, 1] }, { duration: .4, delay: .45, ease });
     },
-    hold(fill, ms) { const m = engine(); return m ? m.animate(fill, { scaleX: [0, 1] }, { duration: ms / 1000, ease: "linear" }) : null; },
-    release(fill) { const m = engine(); if (m) m.animate(fill, { scaleX: 0 }, { duration: .16 }); else fill.style.transform = ""; },
   };
 
   // Ambient fog. The hue of the turbulence turns continuously, which makes the
@@ -139,7 +137,7 @@
     // Live replay facts for each station. The future stays sealed until the reader reveals it.
     function fill() {
       if (!data || !vis) return;
-      const { history, actual, call, ticket, outcome } = data;
+      const { history, actual, ticket, outcome, drivers } = data;
       const last = history?.[history.length - 1];
       const end = last ? time.format(Date.parse(last.issue) + 2 * H) : "";
       const p = ticket?.decision.probability;
@@ -147,10 +145,9 @@
       const low = !!actual && actual.metres !== null && actual.metres < 500;
       const facts = [
         history ? history.map(h => [time.format(Date.parse(h.issue)), metres(h)]) : [["Reports", "Loading"]],
-        [["You", call === "yes" ? "Below 500 m" : call === "no" ? "500 m or more" : "No call yet"],
-          ["Model", !ticket ? "Sealed" : p === null ? "Withheld" : percent(p) + "% risk"]],
         ticket?.policy ? ticket.policy.traces.map(t => [t.action, t.decision]) : [["Cedar", ticket ? "No trace" : "Checks on commit"]],
-        outcome ? [["You", outcome.you], ["Model", outcome.model]] : [["You", "Sealed"], ["Model", "Sealed"]],
+        [["Model", !ticket ? "Sealed" : p === null ? "Withheld" : percent(p) + "% risk"], ...(p != null && drivers ? drivers : [])],
+        [["Model", outcome ? outcome.model : "Sealed"]],
       ];
       plates.forEach((plate, i) => plate.replaceChildren(...facts[i].flatMap(([k, v]) => {
         const dd = Object.assign(document.createElement("dd"), { textContent: v });
@@ -215,7 +212,7 @@
   // Section rail: one short tick per section on the right edge. The current section's tick is
   // longer; hover or focus names it; a press jumps there.
   function sectionRail() {
-    const stops = [[".mast", "replay", "Replay"], [".gates", "gates", "Cedar gates"], ["#taxi", "taxi", "Runway"], ["#how", "how", "How it is built"],
+    const stops = [[".mast", "replay", "Replay"], [".why", "why", "Forecast drivers"], [".gates", "gates", "Cedar gates"], ["#taxi", "taxi", "Runway"], ["#how", "how", "How it is built"],
       ["#comparison", "comparison", "Results"], [".calib", "calibration", "Calibration"], ["footer", "sources", "Sources"]]
       .map(([selector, id, name]) => ({ node: document.querySelector(selector), id, name }))
       .filter(stop => stop.node);
@@ -248,6 +245,168 @@
     mark();
   }
   sectionRail();
+
+  // What drives this forecast. The frozen model is a logistic score with a monotone calibration,
+  // so a released probability splits exactly into one push per input on the log-odds scale.
+  // Nothing here runs until Cedar has released the forecast, and the breakdown is shown only
+  // when the recorded inputs reproduce the released number.
+  function explainer(manifest, changed) {
+    const hourOf = format({ hour: "2-digit", hourCycle: "h23" });
+    const signed = v => (v > 0 ? "+" : v < 0 ? "\u2212" : "") + Math.abs(v).toLocaleString("en-GB");
+    const times = v => "\u00d7" + (v >= 10 ? Math.round(v).toLocaleString("en-GB") : v.toPrecision(2));
+    // The headline verdict keeps the site's "<0.1%" floor; the breakdown needs the small numbers to compare.
+    const fine = p => p >= .001 ? percent(p) : (100 * p).toPrecision(2);
+    const groups = [
+      ["Visibility at issue", [0, 3, 4], x => metres({ metres: x[0], low: x[3] === 1, high: x[4] === 1 })],
+      ["Change over 1 hour", [1], x => signed(x[1]) + " m"],
+      ["Change over 3 hours", [2], x => signed(x[2]) + " m"],
+      ["Dew-point spread", [5], x => x[5] + " \u00b0C"],
+      ["Wind", [6], x => x[6] + " kt"],
+      ["Time of day", [7, 8], (x, hour) => String(hour).padStart(2, "0") + " h IST"],
+    ];
+    const fields = [[0, "Visibility at issue", 50, " m"], [1, "Change over 1 hour", 50, " m"],
+      [2, "Change over 3 hours", 50, " m"], [5, "Dew-point spread", 1, " \u00b0C"], [6, "Wind", 1, " kt"]];
+    const ranged = [0, 1, 2, 5, 6];
+    let model = null, version = 0, now = null, what = null, top = null;
+
+    const logit0 = m => -(m.sigmoid.a * m.logistic.intercept + m.sigmoid.b);
+    const push = (m, x, i) => -m.sigmoid.a * m.logistic.coefficients[i] * (x[i] - m.transform.mean[i]) / m.transform.scale[i];
+    const sigmoid = l => { const e = Math.exp(-Math.abs(l)); return l >= 0 ? 1 / (1 + e) : e / (1 + e); };
+    const prob = (m, x) => sigmoid(x.reduce((sum, _, i) => sum + push(m, x, i), logit0(m)));
+
+    async function verified(path, digest) {
+      if (typeof digest !== "string") throw new Error("No digest");
+      const response = await fetch(path, { cache: "no-store" });
+      if (!response.ok) throw new Error("Unavailable");
+      const bytes = await response.arrayBuffer();
+      const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+      if (Array.from(hash, n => n.toString(16).padStart(2, "0")).join("") !== digest) throw new Error("Digest mismatch");
+      return JSON.parse(new TextDecoder().decode(bytes));
+    }
+    function inputs(data, hour) {
+      if (Array.isArray(data.features) && data.features.length === 9) {
+        const x = data.features.map((v, i) => v === null && (i === 5 || i === 6) ? model.transform.medians[i] : v);
+        return x.every(Number.isFinite) ? x : null;
+      }
+      const h = data.history, extra = data.policyInputs;
+      if (!Array.isArray(h) || h.length !== 4 || h.some(r => !Number.isFinite(r.metres)) || !extra) return null;
+      const v = h[3].metres, angle = 2 * Math.PI * hour / 24;
+      return [v, v - h[2].metres, v - h[0].metres, Number(h[3].low), Number(h[3].high), extra.spread, extra.wind, Math.sin(angle), Math.cos(angle)];
+    }
+    function status(message) {
+      now = top = null;
+      el("why-status").hidden = false;
+      text("why-status", message);
+      el("why-body").hidden = true;
+      changed();
+    }
+    function tipping(x) {
+      const cut = model.policy.cutoff_permille;
+      if (cut === null) return "";
+      const goal = Math.log((cut - .5) / (1000 - cut + .5));
+      const rest = x.reduce((sum, _, i) => i === 0 || i === 3 ? sum : sum + push(model, x, i), logit0(model)) +
+        push(model, x.map((v, i) => i === 3 ? 0 : v), 3);
+      const k = -model.sigmoid.a * model.logistic.coefficients[0] / model.transform.scale[0];
+      const at = model.transform.mean[0] + (goal - rest) / k;
+      const [low, high] = [model.transform.lower[0], model.transform.upper[0]];
+      const lead = "Holding the trends, dew-point spread, wind and hour as recorded, ";
+      if (at >= high) return lead + "the model would alert at any visibility up to " + high.toLocaleString("en-GB") + " m.";
+      if (at < low) return lead + "no visibility in the model's range reaches its alert cutoff.";
+      return lead + "the model reaches its " + (cut / 10).toFixed(1) + "% alert cutoff at <b>" +
+        (Math.floor(at / 10) * 10).toLocaleString("en-GB") + " m</b> or lower. This hour read " + metres({ metres: x[0] }) + ".";
+    }
+    function render() {
+      const { x, hour, p } = now;
+      el("why-status").hidden = true;
+      el("why-body").hidden = false;
+      el("why-base").innerHTML = "An hour with average training inputs scores <b>" + fine(sigmoid(logit0(model))) +
+        "%</b>. This hour's inputs take the model to <b>" + fine(p) + "%</b>.";
+      const rows = groups.map(([name, index, show]) => ({ name, value: show(x, hour), push: index.reduce((s, i) => s + push(model, x, i), 0) }))
+        .sort((a, b) => Math.abs(b.push) - Math.abs(a.push));
+      const widest = Math.max(...rows.map(r => Math.abs(r.push)), 1e-9);
+      el("drivers").replaceChildren(...rows.map(row => {
+        const item = document.createElement("li");
+        const label = Object.assign(document.createElement("span"), { className: "driver-name" });
+        label.append(Object.assign(document.createElement("b"), { textContent: row.name }), Object.assign(document.createElement("span"), { textContent: row.value }));
+        const bar = Object.assign(document.createElement("span"), { className: "driver-bar" });
+        bar.setAttribute("aria-hidden", "true");
+        const fill = Object.assign(document.createElement("i"), { className: row.push < 0 ? "is-down" : "" });
+        fill.style.width = (50 * Math.abs(row.push) / widest).toFixed(2) + "%";
+        fill.style[row.push < 0 ? "right" : "left"] = "50%";
+        bar.append(fill);
+        const value = Object.assign(document.createElement("span"), { className: "driver-x" });
+        value.append(Object.assign(document.createElement("span"), { className: "sr", textContent: row.push < 0 ? "lowers the odds, " : "raises the odds, " }), times(Math.exp(row.push)));
+        item.append(label, bar, value);
+        return item;
+      }));
+      top = rows.slice(0, 2).map(r => [r.name, times(Math.exp(r.push))]);
+      el("why-tip").innerHTML = tipping(x);
+      what = x.slice();
+      el("whatif-fields").replaceChildren(...fields.map(([index, name, step, unit], n) => {
+        const label = document.createElement("label");
+        const output = document.createElement("output");
+        const input = Object.assign(document.createElement("input"), { type: "range", step,
+          min: model.transform.lower[ranged.indexOf(index)], max: model.transform.upper[ranged.indexOf(index)] });
+        input.value = x[index];
+        input.dataset.index = index;
+        const say = () => {
+          output.textContent = (index === 1 || index === 2 ? signed(what[index]) : what[index].toLocaleString("en-GB")) + unit;
+          input.setAttribute("aria-valuetext", output.textContent);
+        };
+        input.oninput = () => {
+          what[index] = Number(input.value);
+          if (index === 0) { what[3] = Number(what[0] === 0); what[4] = Number(what[0] === 10000); }
+          say();
+          update();
+        };
+        say();
+        label.append(name, output, input);
+        return label;
+      }));
+      update();
+      changed();
+    }
+    function update() {
+      const p = prob(model, what), q = Math.floor(p * 1000 + .5);
+      const cut = model.policy.cutoff_permille, band = model.policy.band_permille;
+      const same = what.every((v, i) => v === now.x[i]);
+      text("whatif-risk", fine(p) + "%");
+      el("whatif-fill").style.transform = "scaleX(" + p + ")";
+      text("whatif-verdict", (same ? "Recorded inputs. " : "Hypothetical inputs. ") +
+        (cut === null ? "" : q >= cut ? "At or above the " + (cut / 10).toFixed(1) + "% cutoff: the model would alert." :
+          "Below the " + (cut / 10).toFixed(1) + "% cutoff: no alert.") +
+        (cut !== null && Math.abs(q - cut) <= band ? " This close to the cutoff, the policy withholds the forecast." : ""));
+    }
+    el("whatif-reset").onclick = () => {
+      if (!now) return;
+      what = now.x.slice();
+      for (const input of el("whatif-fields").querySelectorAll("input")) input.value = what[input.dataset.index];
+      for (const input of el("whatif-fields").querySelectorAll("input")) input.dispatchEvent(new Event("input"));
+    };
+    return {
+      top: () => top,
+      reset() { version++; status("Commit the forecast to see which inputs pushed the risk up or down."); },
+      async show(ticket) {
+        const mine = ++version, p = ticket.decision.probability;
+        if (p === null) return status("Cedar withheld this forecast, so its breakdown stays hidden too.");
+        try {
+          model ??= await verified("model.json", manifest.modelHash);
+          const slot = manifest.issues.find(s => s.issue === ticket.issue);
+          const data = await verified("issues/" + ticket.issue.slice(0, 13).replace(/[-T]/g, "") + ".json", slot?.digest);
+          if (mine !== version) return;
+          const hour = Number(hourOf.format(Date.parse(ticket.issue)));
+          const x = inputs(data, hour);
+          if (!x || Math.abs(prob(model, x) - p) > 1e-9) {
+            return status("Breakdown unavailable: the recorded inputs did not reproduce the released forecast.");
+          }
+          now = { x, hour, p };
+          render();
+        } catch {
+          if (mine === version) status("Breakdown unavailable: the model or issue file could not be verified.");
+        }
+      },
+    };
+  }
 
   // Keep the horizon empty between the last input and the exact target.
   // A line across the gap would imply an observation at the intermediate hour.
@@ -507,9 +666,10 @@
       }
       dates.get(slot.date).push(slot);
     }
-    let history, actual, active, scene, call = null, issued = null, revision = 0, ticketNow = null;
-    const syncRunway = () => runway?.feed({ history, actual, call, ticket: ticketNow,
-      outcome: document.body.dataset.state === "revealed" ? { you: el("you").textContent, model: el("model").textContent } : null });
+    let history, actual, active, scene, issued = null, revision = 0, ticketNow = null;
+    const why = explainer(replay.manifest, () => syncRunway());
+    const syncRunway = () => runway?.feed({ history, actual, ticket: ticketNow, drivers: why.top(),
+      outcome: document.body.dataset.state === "revealed" ? { model: el("model").textContent } : null });
     new ResizeObserver(() => { plot(history, actual); calibration(); }).observe(document.body);
     const chart = el("plot");
     chart.setAttribute("role", "slider");
@@ -544,11 +704,6 @@
         if (i === at) item.setAttribute("aria-current", "step"); else item.removeAttribute("aria-current");
       });
     }
-    function setCall(value) {
-      call = value;
-      syncRunway();
-      for (const button of document.querySelectorAll("[data-call]")) button.setAttribute("aria-checked", String(button.dataset.call === value));
-    }
     function announce(message) {
       text("announce", "");
       requestAnimationFrame(() => text("announce", message));
@@ -559,7 +714,7 @@
       active = slot;
       scene = selection;
       history = actual = null;
-      setCall(null);
+      why.reset();
       setState("loading");
       el("policy").hidden = el("sandbox").hidden = true;
       el("gates-wait").hidden = false;
@@ -574,7 +729,6 @@
       el("receipt").querySelector("dl").replaceChildren();
       el("error").hidden = true;
       el("action").disabled = true;
-      for (const button of document.querySelectorAll("[data-call]")) button.disabled = true;
       el("instrument").removeAttribute("data-issue");
       document.body.removeAttribute("data-release");
       document.body.removeAttribute("data-low");
@@ -583,12 +737,11 @@
       text("description", "");
       text("stage", "Loading archive…");
       text("verdict", "Sealed");
-      text("reason", "Commit the forecast before you see the airport reading.");
+      text("reason", "Commit the forecast, then reveal the airport reading two hours on.");
       text("actual", "");
-      text("you", "Waiting");
       text("model", "Waiting");
       text("action-label", "Commit forecast");
-      text("hint", "Hold to commit, or press Enter");
+      text("hint", "Cedar checks the forecast before it is shown");
       text("keyTarget", "Future hidden");
       el("keyTarget").removeAttribute("data-revealed");
       const at = Date.parse(slot.issue);
@@ -624,7 +777,6 @@
         text("stage", "Future hidden");
         if (slot.missing || selection === "abstention") text("reason", "The earlier hourly reading is missing.");
         el("instrument").dataset.issue = slot.issue;
-        for (const button of document.querySelectorAll("[data-call]")) button.disabled = false;
         el("action").disabled = false;
         setState("ready");
       } catch {
@@ -643,9 +795,6 @@
     }
     el("reset").disabled = false;
     el("reset").onclick = () => seek(active, scene);
-    for (const button of document.querySelectorAll("[data-call]")) {
-      button.onclick = () => { if (document.body.dataset.state === "ready") setCall(button.dataset.call); };
-    }
     if (scrub) {
       for (const id of ["day", "time", "hour"]) el(id).disabled = false;
       el("day").onchange = () => {
@@ -699,12 +848,13 @@
           record(ticket);
           ticketNow = ticket;
           showPolicy(ticket, scene, saved);
+          why.show(ticket);
           text("action-label", "Reveal actual");
           text("hint", "Press to reveal " + time.format(Date.parse(ticket.issue) + 2 * H) + " IST");
           setState("committed");
           issued = probability === null ? null : alert;
           announce((probability === null ? "Forecast withheld by Cedar" : percent(probability) + "% risk, " +
-            (alert === 1 ? "alert" : "no alert")) + ". Your call: " + (call ? (call === "yes" ? "below 500 m." : "500 m or more.") : "none."));
+            (alert === 1 ? "alert." : "no alert.")));
         } else if (!actual) {
           const point = await replay.reveal(replay.receipt);
           if (!point || version !== revision) return;
@@ -719,7 +869,6 @@
           text("stage", missing ? "Actual unavailable" : "Actual revealed");
           text("actual", missing ? "No exact pair available" : metres(point) + (low ? " · Below 500 m" : " · At or above 500 m"));
           motion.flip(el("actual"));
-          text("you", missing ? "Unscored" : !call ? "No call" : (call === "yes") === low ? "Right call" : "Wrong call");
           text("model", missing ? "Unscored" : issued === null ? "Withheld, no forecast" :
             issued === 1 ? (low ? "Alert held" : "False alert") : (low ? "Missed: no alert" : "Right: no alert"));
           text("keyTarget", missing ? "No target" : "Actual at +2 h");
@@ -728,7 +877,7 @@
           text("hint", "Press to replay");
           plot(history, actual, true);
           setState("revealed");
-          announce(el("actual").textContent + ". You: " + el("you").textContent + ". Model: " + el("model").textContent + ".");
+          announce(el("actual").textContent + ". Model: " + el("model").textContent + ".");
           // On phones the dock is fixed; bring the scored outcome up above it.
           if (getComputedStyle(el("action").closest(".dock")).position === "fixed") {
             el("model").scrollIntoView({ block: "nearest", behavior: still.matches ? "auto" : "smooth" });
@@ -742,30 +891,7 @@
       }
     }
 
-    // Pointer: hold to commit, so the call feels sealed. Keyboard: Enter or Space commits at once.
-    const fill = el("action-fill");
-    let holdTimer = 0, holding = null, held = false;
-    const HOLD = 600;
-    el("action").addEventListener("pointerdown", event => {
-      if (event.button > 0 || el("action").disabled || replay.receipt) return;
-      el("action").setPointerCapture?.(event.pointerId);
-      holding = motion.hold(fill, HOLD);
-      holdTimer = setTimeout(() => { holdTimer = 0; held = true; fill.style.transform = ""; advance(); }, HOLD);
-    });
-    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
-      el("action").addEventListener(type, () => {
-        if (!holdTimer) return;
-        clearTimeout(holdTimer);
-        holdTimer = 0;
-        holding?.stop();
-        motion.release(fill);
-        text("hint", "Keep holding to commit, or press Enter");
-      });
-    }
-    el("action").addEventListener("click", event => {
-      if (held) { held = false; return; }
-      if (event.detail === 0 || replay.receipt) advance();
-    });
+    el("action").addEventListener("click", () => advance());
     await seek(slots.get(hero), "hero");
     calibration();
     const m = engine();

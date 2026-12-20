@@ -52,7 +52,7 @@
       </nav>
       <ol class="story" aria-label="Replay steps">
         <li data-step="ready"><b>Read</b> the reports up to the issue hour</li>
-        <li data-step="committed"><b>Commit</b> your call and the model's</li>
+        <li data-step="committed"><b>Commit</b> the forecast before the reading</li>
         <li data-step="gated"><b>Gate</b> Cedar decides on release</li>
         <li data-step="revealed"><b>Reveal</b> the report two hours on</li>
       </ol>
@@ -82,21 +82,37 @@
             <div class="meter-track"><div class="meter-fill" id="meter-fill"></div><div class="meter-cut"></div></div>
             <div class="meter-scale"><span>0%</span><span class="cut-label">Alert at 34.9%</span><span>100%</span></div>
           </div>
-          <p id="reason">Commit the forecast before you see the airport reading.</p>
+          <p id="reason">Commit the forecast, then reveal the airport reading two hours on.</p>
           <strong id="actual"></strong>
           <dl class="scores">
-            <div><dt>You</dt><dd id="you">Waiting</dd></div>
             <div><dt>Model</dt><dd id="model">Waiting</dd></div>
           </dl>
         </div>
         <div class="dock">
-          <p class="ask" id="ask">Your call: below 500 m then?</p>
-          <div class="call" role="radiogroup" aria-labelledby="ask">
-            <button type="button" role="radio" aria-checked="false" data-call="yes" disabled>Yes, below 500 m</button>
-            <button type="button" role="radio" aria-checked="false" data-call="no" disabled>No, 500 m or more</button>
+          <button id="action" disabled><span id="action-label">Commit forecast</span></button>
+          <p class="dock-hint" id="hint" aria-hidden="true">Cedar checks the forecast before it is shown</p>
+        </div>
+      </section>
+      <section class="why" aria-labelledby="why-h">
+        <h2 id="why-h">What drives this forecast</h2>
+        <p class="why-status" id="why-status">Commit the forecast to see which inputs pushed the risk up or down.</p>
+        <div class="why-body" id="why-body" hidden>
+          <div class="why-drivers">
+            <p class="why-base" id="why-base"></p>
+            <ul class="drivers" id="drivers"></ul>
+            <p class="why-tip" id="why-tip"></p>
           </div>
-          <button id="action" disabled><span class="action-fill" id="action-fill" aria-hidden="true"></span><span id="action-label">Commit forecast</span></button>
-          <p class="dock-hint" id="hint" aria-hidden="true">Hold to commit, or press Enter</p>
+          <div class="whatif">
+            <p class="whatif-name">Try other inputs</p>
+            <div class="whatif-fields" id="whatif-fields"></div>
+            <div class="whatif-out">
+              <strong id="whatif-risk"></strong>
+              <div class="whatif-meter" aria-hidden="true"><div class="meter-track"><div class="meter-fill" id="whatif-fill"></div><div class="meter-cut"></div></div></div>
+              <p id="whatif-verdict" aria-live="polite"></p>
+            </div>
+            <button type="button" id="whatif-reset">Back to recorded inputs</button>
+            <p class="whatif-note">Hypothetical inputs show how the frozen model responds. They are not forecasts: Cedar releases only recorded hours.</p>
+          </div>
         </div>
       </section>
       <section class="gates" aria-labelledby="gates-h">
@@ -135,9 +151,9 @@
           <h2 id="taxi-h">From report to runway</h2>
           <ol class="taxi-steps">
             <li><b class="taxi-step"><span>01</span>Read</b><p>The last four hourly reports from Delhi IGI, up to the issue hour.</p></li>
-            <li><b class="taxi-step"><span>02</span>Call</b><p>You say whether visibility will be below 500 m two hours on. The frozen model gives its probability.</p></li>
-            <li><b class="taxi-step"><span>03</span>Gate</b><p>Cedar checks three permits before the model's number may be shown.</p></li>
-            <li><b class="taxi-step"><span>04</span>Reveal</b><p>The report two hours later settles both calls.</p></li>
+            <li><b class="taxi-step"><span>02</span>Gate</b><p>Cedar checks three permits before the model's number may be shown.</p></li>
+            <li><b class="taxi-step"><span>03</span>Explain</b><p>See which inputs pushed the risk up or down, and where the alert would tip.</p></li>
+            <li><b class="taxi-step"><span>04</span>Reveal</b><p>The report two hours later settles the forecast.</p></li>
           </ol>
         </div>
       </div>
@@ -156,12 +172,13 @@
       <div class="lane">
         <p class="lane-name">In your browser, from static files</p>
         <ol class="flow">
-          <li><b>Your call</b><span>Made and sealed while everything after the issue hour stays unloaded.</span></li>
+          <li><b>Commit</b><span>The forecast is sealed while everything after the issue hour stays unloaded.</span></li>
           <li class="flow-gate"><b>Cedar gate</b><span>Cedar runs as WebAssembly. A denial leaves the probability blank.</span></li>
-          <li><b>Reveal</b><span>The archived reading two hours on loads and scores both calls.</span></li>
+          <li><b>Explain</b><span>A released forecast splits exactly into one push per input.</span></li>
+          <li><b>Reveal</b><span>The archived reading two hours on loads and scores the forecast.</span></li>
         </ol>
       </div>
-      <p class="how-note">The browser only downloads files, so your call never leaves this page, and every hour shown is from the archive.</p>
+      <p class="how-note">The browser only downloads files, so nothing you do here leaves this page, and every hour shown is from the archive.</p>
     </section>
     <section id="comparison" tabindex="-1">
       <h2>How did the model compare?</h2>

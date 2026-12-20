@@ -64,8 +64,8 @@ h1 { margin: 1.4rem 0 1.2rem; font: 700 clamp(1.15rem, 2.2vw, 1.7rem)/1.2 var(--
 
 /* board layout */
 #instrument { display: grid; gap: 1.2rem var(--gap); grid-template-columns: 290px minmax(0, 1fr) 340px;
-  grid-template-areas: "scenes chart decision" "story chart decision" "gates gates gates" "controls controls controls" }
-.scenes { grid-area: scenes } .story { grid-area: story } .chart { grid-area: chart } .decision { grid-area: decision } .gates { grid-area: gates } .controls { grid-area: controls }
+  grid-template-areas: "scenes chart decision" "story chart decision" "why why why" "gates gates gates" "controls controls controls" }
+.scenes { grid-area: scenes } .story { grid-area: story } .chart { grid-area: chart } .decision { grid-area: decision } .why { grid-area: why } .gates { grid-area: gates } .controls { grid-area: controls }
 section { min-width: 0 }
 
 /* scenes as board rows */
@@ -147,23 +147,15 @@ body[data-release="allowed"] .meter { display: block }
 #actual { font: 700 1.6rem/1.1 var(--font-data); display: inline-block; transform-origin: 50% 50% }
 #actual:empty { display: none }
 body[data-low="true"] #actual { color: var(--danger) }
-.scores { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem }
+.scores { display: grid; gap: .5rem }
 .scores div { border-top: 1px solid var(--faint); padding-top: .35rem }
 .scores dt { font-size: .75rem; color: var(--mist); text-transform: uppercase; letter-spacing: .1em }
 .scores dd { font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: .85rem }
 .dock { display: grid; gap: .5rem; margin-top: auto }
-.ask { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--mist) }
-.call { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem }
-.call button { font-size: .75rem; padding: .5rem }
-.call [aria-checked="true"] { background: var(--ink); color: var(--night); border-color: var(--ink) }
-body:not([data-state="ready"]) .call button { pointer-events: none }
-body[data-state="committed"] .call [aria-checked="false"], body[data-state="revealed"] .call [aria-checked="false"] { opacity: .55 }
-#action { position: relative; overflow: hidden; width: 100%; min-height: 54px; border: 0; background: var(--accent); color: var(--on-accent); font-weight: 700; user-select: none; -webkit-user-select: none }
+#action { width: 100%; min-height: 54px; border: 0; background: var(--accent); color: var(--on-accent); font-weight: 700 }
 #action:hover:enabled { background: #a2efb4 }
 #action:disabled { background: var(--faint); color: var(--mist); opacity: 1 }
 #action[aria-busy="true"] { cursor: progress }
-.action-fill { position: absolute; inset: 0; background: var(--ink); transform-origin: left; transform: scaleX(0) }
-#action-label { position: relative }
 .dock-hint { font: 11px var(--font-data); color: var(--mist); text-align: center }
 
 /* Cedar rules as board rows */
@@ -258,7 +250,7 @@ footer { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--line)
 }
 
 @media (max-width: 1100px) {
-  #instrument { grid-template-columns: minmax(0, 1fr) 320px; grid-template-areas: "scenes scenes" "chart decision" "story decision" "gates gates" "controls controls" }
+  #instrument { grid-template-columns: minmax(0, 1fr) 320px; grid-template-areas: "scenes scenes" "chart decision" "story decision" "why why" "gates gates" "controls controls" }
   .scenes { flex-direction: row; flex-wrap: wrap; align-items: stretch }
   .scenes button { flex: 1 1 40%; border: 1px solid var(--faint) }
 }
@@ -267,7 +259,7 @@ footer { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--line)
   html { scroll-padding-bottom: calc(var(--dock-h, 10.5rem) + .5rem) }
   .clock { font-size: 1.6rem }
   .metar { font-size: .82rem; white-space: normal } .metar .flap { flex-wrap: wrap; row-gap: 3px }
-  #instrument { grid-template-columns: minmax(0, 1fr); grid-template-areas: "scenes" "chart" "decision" "gates" "story" "controls" }
+  #instrument { grid-template-columns: minmax(0, 1fr); grid-template-areas: "scenes" "chart" "decision" "why" "gates" "story" "controls" }
   .scenes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; border-top: 0 }
   .scenes button { grid-template-columns: 1fr; row-gap: .15rem; padding: .6rem .7rem }
   .scenes a { grid-column: 1 / -1; justify-self: start }
@@ -275,7 +267,6 @@ footer { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--line)
   #verdict { font-size: 1.7rem }
   /* the commit action lives in the thumb zone */
   .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; padding: .6rem .8rem calc(.6rem + env(safe-area-inset-bottom)); background: var(--night); border-top: 1px solid var(--line) }
-  body:not([data-state="ready"]) .dock .ask, body:not([data-state="ready"]) .dock .call { display: none }
   .controls { grid-template-columns: 1fr }
   table { white-space: normal }
 }
@@ -303,4 +294,39 @@ footer { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--line)
 @media (max-width: 760px) {
   .flow { grid-auto-flow: row; gap: 1.8rem }
   .flow li:not(:last-child)::after { top: calc(100% + .3rem); left: 50%; width: 10px; height: 1.2rem; transform: translateX(-50%); clip-path: polygon(40% 0, 60% 0, 60% 65%, 100% 65%, 50% 100%, 0 65%, 40% 65%) }
+}
+/* what drives this forecast: exact per-input pushes, the alert tipping point, and a what-if */
+.why { display: grid; gap: 1rem }
+.why-status { color: var(--mist) }
+.why-body { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 2.5rem }
+.why-body[hidden] { display: none }
+.why-drivers { display: grid; align-content: start; gap: .8rem }
+.why-base, .why-tip { color: var(--mist); max-width: 62ch }
+.why-base b, .why-tip b { color: var(--ink) }
+.drivers { list-style: none; display: grid }
+.drivers li { display: grid; grid-template-columns: minmax(10rem, 15rem) minmax(0, 1fr) 4.5rem; align-items: center; gap: .9rem; padding: .5rem 0; border-top: 1px solid var(--faint) }
+.driver-name { display: grid; gap: .1rem }
+.driver-name b { font: 700 .85rem/1.2 var(--font-display); letter-spacing: .08em; text-transform: uppercase }
+.driver-name span { font: .8rem var(--font-data); color: var(--mist) }
+.driver-bar { position: relative; height: 12px }
+.driver-bar::before { content: ""; position: absolute; top: -4px; bottom: -4px; left: 50%; width: 1px; background: var(--line) }
+.driver-bar i { position: absolute; top: 0; bottom: 0; background: var(--sea) }
+.driver-bar i.is-down { background: var(--mist) }
+.driver-x { font: 700 .9rem var(--font-data); text-align: right }
+.whatif { display: grid; align-content: start; gap: .9rem; padding: 1rem 1.1rem; background: var(--tile); border: 1px solid var(--faint) }
+.whatif-name { font: 700 .78rem/1.2 var(--font-display); letter-spacing: .12em; text-transform: uppercase; color: var(--mist) }
+.whatif-fields { display: grid; gap: .7rem }
+.whatif-fields label { display: grid; grid-template-columns: 1fr auto; gap: .25rem .8rem; font-size: .9rem; color: var(--mist) }
+.whatif-fields output { font: 700 .85rem var(--font-data); color: var(--ink) }
+.whatif-fields input { grid-column: 1 / -1; width: 100%; accent-color: var(--sea) }
+.whatif-out { display: grid; gap: .45rem }
+#whatif-risk { font: 700 1.8rem/1 var(--font-data); color: var(--sea) }
+#whatif-verdict { font-size: .9rem }
+#whatif-reset { justify-self: start }
+.whatif-note { font-size: .8rem; color: var(--mist) }
+@media (max-width: 1100px) { .why-body { grid-template-columns: minmax(0, 1fr); gap: 1.6rem } }
+@media (max-width: 760px) {
+  .drivers li { grid-template-columns: minmax(0, 1fr) auto; row-gap: .45rem }
+  .driver-bar { grid-column: 1 / -1 }
+  .driver-x { grid-row: 1; grid-column: 2 }
 }
