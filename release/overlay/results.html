@@ -2,6 +2,7 @@
       <div class="results-head">
         <h2 id="results-heading">What did the 2025–26 winter show?</h2>
         <p class="gate-badge">Gate: ambiguous</p>
+        <a class="results-back" href="#what-if"><svg class="ico" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Archived hours</a>
       </div>
       <div class="result-summary">
       <p class="result-lead"><strong>35.26% Brier skill</strong> versus calibrated persistence
@@ -34,10 +35,13 @@
         </section>
         <section class="calib" aria-labelledby="calib-heading">
           <h3 id="calib-heading">Calibration</h3>
+          <p class="calib-sub">Observed rate of visibility below 500 m against the mean forecast, one point per forecast bin.</p>
           <div class="calib-board">
           <svg id="calplot" role="img" aria-labelledby="calib-heading" aria-describedby="calib-list"
             data-bins='[[0.0042,0.0071,0.0018,0.0142,"8/1,128"],[0.1839,0.2029,0.0847,0.3243,"14/69"],[0.679,0.6471,0.5103,0.755,"88/136"]]'></svg>
           </div>
+          <p class="calib-caption"><b>Arrows run from the lowest forecast bin to the highest</b><svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="18" r="2"/><circle cx="12" cy="11" r="2"/><circle cx="19" cy="5" r="2"/><path d="M6.5 16.5l4-4M13.5 9.5l4-3"/></svg></p>
+          <p class="calib-note">On the dashed diagonal, the mean forecast equals the observed rate. Vertical lines are 95% intervals.</p>
           <details class="calibration">
             <summary>Calibration by forecast bin</summary>
             <p>Mean forecasts and observed rates of visibility below 500 m across 1,333 finite scores.

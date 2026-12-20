@@ -60,18 +60,6 @@
   }
   updateClock();
 
-  // Ambient fog. The hue of the turbulence turns continuously, which makes the
-  // displacement drift. Reduced motion keeps the same fog, standing still.
-  // Timing follows the ported component at scale 100, speed 90: one turn in 5.84 s.
-  function fog() {
-    const hue = el("fog-hue"), m = engine();
-    if (!hue || !m) return;
-    const drift = m.animate(0, 360, { duration: 5.84, repeat: Infinity, ease: "linear",
-      onUpdate: value => hue.setAttribute("values", String(value)) });
-    document.addEventListener("visibilitychange", () => document.hidden ? drift.pause() : drift.play());
-    still.addEventListener("change", () => { if (still.matches) { drift.stop(); hue.setAttribute("values", "180"); } });
-  }
-  fog();
 
   // From report to runway: a jet taxis past the four steps as the page scrolls.
   // Adapted from the 21st.dev taxiing-jet-steps component. The stage holds the
@@ -507,8 +495,40 @@
     }));
   }
 
+  // A still landscape behind the whole page: the film's ridges dissolving into a sea of cloud.
+  // It never moves; its tones come from the --bd-* tokens, so the theme switch repaints it.
+  function backdrop() {
+    const svg = el("backdrop-scene");
+    if (!svg) return;
+    const defs = svgNode(svg, "defs");
+    const gradient = (id, stops, attrs = {}) => {
+      const g = svgNode(defs, "linearGradient", { id, x1: 0, y1: 0, x2: 0, y2: 1, ...attrs });
+      stops.forEach(([offset, colour, opacity = 1]) => svgNode(g, "stop", { offset, style: "stop-color:var(" + colour + ");stop-opacity:" + opacity }));
+    };
+    gradient("bd-sky", [[0, "--bd-sky-top"], [.62, "--bd-sky-low"], [1, "--bd-cloud"]]);
+    gradient("bd-cloud", [[0, "--bd-cloud", 0], [.25, "--bd-cloud", .9], [1, "--bd-cloud"]]);
+    [["bd-r1", "--bd-r1", 290, 700], ["bd-r2", "--bd-r2", 380, 800]].forEach(([id, colour, top, bottom]) =>
+      gradient(id, [[0, colour], [.55, colour], [1, "--bd-cloud"]], { x1: 0, y1: top, x2: 0, y2: bottom, gradientUnits: "userSpaceOnUse" }));
+    svgNode(svg, "rect", { width: 1600, height: 1000, fill: "url(#bd-sky)" });
+    svgNode(svg, "path", { d: ridge(3, 520, 230), fill: "url(#bd-r1)" });
+    svgNode(svg, "path", { d: ridge(7, 610, 190), fill: "url(#bd-r2)" });
+    svgNode(svg, "rect", { x: -200, y: 640, width: 2000, height: 400, fill: "url(#bd-cloud)" });
+    svgNode(svg, "path", { d: ridge(11, 900, 150), style: "fill:var(--bd-r3)" });
+  }
+
+  backdrop();
   splash();
   film();
+
+  // The results back link glides up to the archived hours instead of jumping.
+  document.querySelectorAll("a.results-back").forEach(link => link.addEventListener("click", event => {
+    const node = document.querySelector(link.hash);
+    if (!node) return;
+    event.preventDefault();
+    node.scrollIntoView({ block: "start", behavior: still.matches ? "auto" : "smooth" });
+    history.pushState(null, "", link.hash);
+    node.focus({ preventScroll: true });
+  }));
 
   // Case picker: one ink pill slides under the chosen case, like a segmented control.
   function picker() {
@@ -926,32 +946,108 @@
     drawGhost();
   }
 
+  // Calibration as a directed connected scatter: one point per forecast bin, joined from the
+  // lowest bin to the highest, with arrows for direction. Values come only from data-bins.
+  let calSeen = false, calWatch = false;
   function calibration() {
     const svg = el("calplot");
     if (!svg || !svg.clientWidth) return;
     svg.replaceChildren();
-    const width = svg.clientWidth, height = svg.clientHeight;
-    const left = 46, right = width - 14, top = 12, bottom = height - 36;
+    const board = svg.parentElement, width = svg.clientWidth, height = svg.clientHeight;
+    const left = 52, right = width - 16, top = 14, bottom = height - 40;
     const x = v => left + (right - left) * v, y = v => bottom - (bottom - top) * v;
-    const node = (type, attrs) => {
+    const pct = v => (100 * v).toFixed(2) + "%";
+    const node = (type, attrs, parent = svg) => {
       const item = document.createElementNS("http://www.w3.org/2000/svg", type);
       for (const [name, value] of Object.entries(attrs)) item.setAttribute(name, value);
-      svg.append(item);
+      parent.append(item);
       return item;
     };
     for (const v of [0, .25, .5, .75, 1]) {
-      node("line", { x1: left, x2: right, y1: y(v), y2: y(v), class: "grid" });
-      node("text", { x: left - 6, y: y(v) + 4, class: "tick", "text-anchor": "end" }).textContent = v * 100 + "%";
-      node("text", { x: x(v), y: bottom + 17, class: "tick", "text-anchor": "middle" }).textContent = v * 100 + "%";
+      if (v) node("line", { x1: left, x2: right, y1: y(v), y2: y(v), class: "grid" });
+      if (v) node("line", { x1: x(v), x2: x(v), y1: top, y2: bottom, class: "grid" });
+      node("text", { x: left - 8, y: y(v) + 4, class: "tick", "text-anchor": "end" }).textContent = v * 100 + "%";
+      node("text", { x: x(v), y: bottom + 18, class: "tick", "text-anchor": "middle" }).textContent = v * 100 + "%";
     }
+    node("path", { d: "M" + left + "," + top + "V" + bottom + "H" + right, class: "axis" });
     node("line", { x1: x(0), y1: y(0), x2: x(1), y2: y(1), class: "diagonal" });
-    node("text", { x: (left + right) / 2, y: height - 3, class: "tick", "text-anchor": "middle" }).textContent = "Mean forecast";
-    node("text", { x: left + 6, y: top + 12, class: "tick" }).textContent = "Observed";
-    for (const [mean, observed, low, high, count] of JSON.parse(svg.dataset.bins)) {
-      node("line", { x1: x(mean), x2: x(mean), y1: y(low), y2: y(high), class: "interval" });
-      node("circle", { cx: x(mean), cy: y(observed), r: 5, class: "bin" });
-      node("text", { x: x(mean) + 9, y: y(observed) + 4, class: "tick" }).textContent = count;
+    node("text", { x: (left + right) / 2, y: height - 4, class: "axis-title", "text-anchor": "middle" }).textContent = "Mean forecast";
+    node("text", { x: -(top + bottom) / 2, y: 13, class: "axis-title", "text-anchor": "middle", transform: "rotate(-90)" }).textContent = "Observed";
+
+    const names = [...(el("calib-list")?.children || [])].map(item => item.textContent.split(" · ")[0]);
+    const bins = JSON.parse(svg.dataset.bins).map(([mean, observed, low, high, count], i) =>
+      ({ mean, observed, low, high, count, name: names[i] || "Bin " + (i + 1), px: x(mean), py: y(observed) })).sort((a, b) => a.mean - b.mean);
+    for (const bin of bins) node("line", { x1: bin.px, x2: bin.px, y1: y(bin.low), y2: y(bin.high), class: "interval" });
+    // Monotone cubic through the points (no overshoot), one path per step so each can carry an arrow.
+    const slope = bins.slice(1).map((b, i) => (b.py - bins[i].py) / (b.px - bins[i].px));
+    const tangent = bins.map((_, i) => i === 0 ? slope[0] : i === bins.length - 1 ? slope.at(-1) :
+      slope[i - 1] * slope[i] <= 0 ? 0 : 2 / (1 / slope[i - 1] + 1 / slope[i]));
+    const steps = bins.slice(1).map((b, i) => {
+      const a = bins[i], h = (b.px - a.px) / 3;
+      const path = node("path", { class: "link", pathLength: 1, d: "M" + a.px + "," + a.py + "C" + (a.px + h) + "," + (a.py + h * tangent[i]) + " " +
+        (b.px - h) + "," + (b.py - h * tangent[i + 1]) + " " + b.px + "," + b.py });
+      const length = path.getTotalLength(), mid = path.getPointAtLength(length / 2), ahead = path.getPointAtLength(length / 2 + 1);
+      const angle = Math.atan2(ahead.y - mid.y, ahead.x - mid.x) * 180 / Math.PI;
+      const arrow = node("path", { class: "arrow", d: "M-6,-5.5 L2,0 L-6,5.5", transform: "translate(" + mid.x.toFixed(1) + " " + mid.y.toFixed(1) + ") rotate(" + angle.toFixed(1) + ")" });
+      return { path, arrow };
+    });
+    const ring = node("circle", { r: 9, class: "ring", opacity: 0 });
+    const dots = bins.map(bin => {
+      const dot = node("circle", { cx: bin.px, cy: bin.py, r: 5, class: "bin" });
+      node("text", { x: bin.px + 11, y: bin.py + 4, class: "tick bin-label" }).textContent = bin.count;
+      return dot;
+    });
+
+    // Hover card: the bin, its observed rate with interval, the mean forecast and the count.
+    let tip = board.querySelector(".calib-tip");
+    if (!tip) {
+      tip = Object.assign(document.createElement("div"), { className: "calib-tip" });
+      tip.setAttribute("aria-hidden", "true");
+      board.append(tip);
     }
+    const hide = () => { tip.classList.remove("is-on"); ring.setAttribute("opacity", 0); };
+    bins.forEach(bin => {
+      const hit = node("circle", { cx: bin.px, cy: bin.py, r: 16, class: "hit" });
+      hit.addEventListener("pointerenter", () => {
+        tip.innerHTML = '<p class="calib-tip-head"></p><dl><div><dt><i class="sw sw-obs"></i>Observed</dt><dd></dd></div>' +
+          '<div><dt><i class="sw sw-mean"></i>Mean forecast</dt><dd></dd></div><div><dt>Below 500 m</dt><dd></dd></div></dl>';
+        const cells = tip.querySelectorAll("dd");
+        tip.querySelector(".calib-tip-head").textContent = bin.name;
+        cells[0].textContent = pct(bin.observed) + " (" + pct(bin.low) + " to " + pct(bin.high) + ")";
+        cells[1].textContent = pct(bin.mean);
+        cells[2].textContent = bin.count;
+        const box = svg.getBoundingClientRect(), frame = board.getBoundingClientRect();
+        const ox = box.left - frame.left, oy = box.top - frame.top;
+        tip.style.left = (bin.px + ox + (bin.px > width * .6 ? -14 : 14)) + "px";
+        tip.style.top = (bin.py + oy) + "px";
+        tip.classList.toggle("is-left", bin.px > width * .6);
+        ring.setAttribute("cx", bin.px);
+        ring.setAttribute("cy", bin.py);
+        ring.setAttribute("opacity", 1);
+        tip.classList.add("is-on");
+      });
+      hit.addEventListener("pointerleave", hide);
+    });
+
+    // The path draws in once, the first time the card comes into view.
+    const m = engine();
+    if (calSeen || !m || !m.inView) return;
+    for (const { path, arrow } of steps) { path.style.strokeDasharray = "1"; path.style.strokeDashoffset = "1"; arrow.style.opacity = "0"; }
+    for (const dot of dots) dot.style.opacity = "0";
+    if (calWatch) return;
+    calWatch = true;
+    m.inView(svg, () => {
+      calSeen = true;
+      const live = el("calplot");
+      const links = [...live.querySelectorAll(".link")], arrows = [...live.querySelectorAll(".arrow")], marks = [...live.querySelectorAll(".bin")];
+      m.animate(marks[0], { opacity: [0, 1], scale: [.4, 1] }, { duration: .3, ease });
+      links.forEach((path, i) => {
+        const delay = .15 + i * .55;
+        m.animate(0, 1, { duration: .55, delay, ease, onUpdate: v => { path.style.strokeDashoffset = String(1 - v); } });
+        m.animate(arrows[i], { opacity: [0, 1] }, { duration: .25, delay: delay + .3, ease });
+        m.animate(marks[i + 1], { opacity: [0, 1], scale: [.4, 1] }, { duration: .3, delay: delay + .5, ease });
+      });
+    }, { amount: .5 });
   }
 
   function record(ticket) {

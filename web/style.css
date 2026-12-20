@@ -11,14 +11,15 @@
   --amber: #ffc46b;    /* the 500 m threshold only */
   --danger: #ff887b;   /* actual readings below 500 m only */
   --accent: #eef0f3; --on-accent: #1b1e24;   /* monochrome: actions are ink, never a hue */
-  --fog: rgb(238 240 243 / .12);
   /* boxes: cards on the page, a hairline edge, a soft lamp inside the chart board */
   --edge: rgb(238 240 243 / .09); --glow: rgb(238 240 243 / .07); --sheen: rgb(238 240 243 / .14); --shadow-box: 0 30px 60px -36px rgb(0 0 0 / .85);
   --r-box: 20px; --r-in: 12px;
   /* the opening film: slate night over a sea of cloud */
   --sky-top: #59616f; --sky-low: #2a2f38; --cloud: #7b818c; --ceiling: #6b717c;
   --ridge-1: #4a515e; --ridge-2: #3a404b; --ridge-3: #2a2f38; --ridge-4: #16191e; --wing: #0c0e11; --pod: #1a1d22;
-  --plain-far: #3a3f48; --plain-near: #1b1e24; --strip: #2a2e35; --lamp: #f2f3f5; --cue: #eef0f3;   /* ink, thinned: the ambient fog layer */
+  --plain-far: #3a3f48; --plain-near: #1b1e24; --strip: #2a2e35; --lamp: #f2f3f5; --cue: #eef0f3;
+  /* the still landscape behind the page: kept between #14171c and #3a3f48 so mist text holds 4.5:1 on any of it */
+  --bd-sky-top: #14171c; --bd-sky-low: #2e333b; --bd-r1: #3a3f48; --bd-r2: #2c3038; --bd-cloud: #383d46; --bd-r3: #15171b;
   --font-ui: "Barlow", "Segoe UI", system-ui, sans-serif;
   --font-display: "Barlow Semi Condensed", "Bahnschrift", "DIN Alternate", system-ui, sans-serif;
   --font-data: "JetBrains Mono", "Cascadia Mono", Consolas, "SFMono-Regular", ui-monospace, monospace;
@@ -36,12 +37,12 @@
   --ink: #15181c; --mist: #474d53; --line: #646a70; --faint: #c6cacd; --hatch: #a5abaf;
   --sea: #005d65; --amber: #714500; --danger: #a2251b;
   --accent: #15181c; --on-accent: #f4f5f5;
-  --fog: rgb(110 118 124 / .08);
   --edge: rgb(21 24 28 / .1); --glow: rgb(255 255 255 / .8); --sheen: rgb(255 255 255 / .95); --shadow-box: 0 24px 48px -32px rgb(40 46 52 / .45);
   /* the opening film: misty ridges in daylight */
   --sky-top: #c9cdd1; --sky-low: #eceeef; --cloud: #f4f5f6; --ceiling: #d6d9dc;
   --ridge-1: #b2b7bc; --ridge-2: #8f959b; --ridge-3: #5c6268; --ridge-4: #2f3439; --wing: #24282d; --pod: #3a3f45;
   --plain-far: #c4c8cc; --plain-near: #9aa0a6; --strip: #4a4f55; --lamp: #15181c; --cue: #f4f5f5;
+  --bd-sky-top: #f1f2f3; --bd-sky-low: #dcdfe1; --bd-r1: #d8dbde; --bd-r2: #cfd3d6; --bd-cloud: #eef0f1; --bd-r3: #c8ccd0;
 }
 * { box-sizing: border-box }
 body, h1, h2, h3, p, ol, ul, dl, dd, figure { margin: 0; padding: 0 }
@@ -56,13 +57,10 @@ button, select { background: transparent; border: 1px solid var(--line); border-
 button:hover:enabled, select:hover:enabled { border-color: var(--ink) }
 button:disabled, select:disabled { opacity: .55; cursor: default }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
-/* ambient fog: a vanilla port of the 21st.dev ethereal-shadow effect, in site ink */
-.fog { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none }
-.fog-defs { position: absolute }
-.fog-field { position: absolute; inset: -100px; filter: url(#fog-filter) blur(4px) }
-.fog-shape { width: 100%; height: 100%; background-color: var(--fog);
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 800' preserveAspectRatio='none'%3E%3Cfilter id='b' x='-50%25' y='-50%25' width='200%25' height='200%25'%3E%3CfeGaussianBlur stdDeviation='70'/%3E%3C/filter%3E%3Cg filter='url(%23b)' fill='white'%3E%3Cellipse cx='200' cy='160' rx='260' ry='120' opacity='.9'/%3E%3Cellipse cx='760' cy='120' rx='340' ry='90' opacity='.7'/%3E%3Cellipse cx='1050' cy='420' rx='220' ry='200' opacity='.8'/%3E%3Cellipse cx='480' cy='520' rx='380' ry='110' opacity='.6'/%3E%3Cellipse cx='150' cy='690' rx='240' ry='120' opacity='.75'/%3E%3Cellipse cx='900' cy='730' rx='300' ry='90' opacity='.65'/%3E%3C/g%3E%3C/svg%3E") center / cover no-repeat }
-.fog-grain { position: absolute; inset: 0; opacity: .035; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95  0 0 0 0 .93  0 0 0 0 .89  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 240px 240px }
+/* a still landscape behind the page, drawn in view.js from the film's opening frame, with grain over it */
+.backdrop { position: fixed; inset: 0; z-index: -2; pointer-events: none; background: var(--night) }
+.backdrop svg { display: block; width: 100%; height: 100% }
+.grain { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .035; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95  0 0 0 0 .93  0 0 0 0 .89  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 240px 240px }
 
 h2 { font: 700 1.25rem/1.2 var(--font-display); letter-spacing: .1em; text-transform: uppercase; color: var(--ink); padding-bottom: .4rem; border-bottom: 1px solid var(--line) }
 

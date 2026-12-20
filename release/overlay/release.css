@@ -2,6 +2,10 @@
 .results-head { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; padding-bottom: .55rem; border-bottom: 1px solid var(--line) }
 .results-head h2 { font: 700 1.4rem/1.2 var(--font-display); letter-spacing: .06em; border: 0; padding: 0 }
 #comparison .gate-badge { display: inline-flex; align-items: center; padding: .4rem .8rem; border-radius: 999px; font: 700 .72rem/1.2 var(--font-data); letter-spacing: .12em; text-transform: uppercase; color: var(--night); background: var(--ink) }
+/* a way back up to the archived hours from the results */
+.results-back { margin-left: auto; display: inline-flex; align-items: center; gap: .4rem; min-height: 36px; padding: .35rem .85rem; border: 1px solid var(--line); border-radius: 999px; font: 700 .72rem/1.2 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; text-decoration: none; color: var(--ink) }
+.results-back:hover { color: var(--ink); border-color: var(--ink); background: color-mix(in srgb, var(--ink) 6%, transparent) }
+.results-back:hover .ico { transform: translateY(-2px) }
 /* the headline result: one card, the figure on the left and what it means on the right */
 .result-summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 1rem 2.5rem; align-items: start; padding: 1.3rem 1.4rem 1.35rem; background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r-box); box-shadow: var(--shadow-box) }
 #comparison .result-lead { display: grid; gap: .4rem; color: var(--ink) }
@@ -23,11 +27,35 @@
 .pair .bar { grid-area: 1 / 1; display: block; height: 8px; margin-bottom: .2rem; border-radius: 999px; background: var(--sea); transform-origin: left; width: calc(var(--a) * 100%) }
 .pair dd + dd .bar { background: var(--mist); width: calc(var(--b) * 100%) }
 #comparison .pair-note { font-size: .82rem }
-.calib-board { padding: .7rem .8rem .3rem; border-radius: 14px; background: var(--night) }
-#calplot { display: block; width: 100%; height: 230px; overflow: visible }
+/* calibration as a directed connected scatter */
+#comparison .calib-sub { margin-top: -.3rem; font-size: .85rem }
+.calib-board { position: relative; padding: .8rem .8rem .35rem; border-radius: 14px; background: var(--night) }
+#calplot { display: block; width: 100%; height: 250px; overflow: visible }
+#calplot .grid { stroke: var(--faint); stroke-opacity: .7 }
+#calplot .axis { fill: none; stroke: var(--line); stroke-opacity: .7 }
+#calplot .axis-title { font: 11px var(--font-ui); fill: var(--mist) }
 #calplot .diagonal { stroke: var(--line); stroke-dasharray: 4 4 }
-#calplot .interval { stroke: var(--mist); stroke-width: 2 }
-#calplot .bin { fill: var(--sea); stroke: var(--night); stroke-width: 2 }
+#calplot .interval { stroke: var(--mist); stroke-width: 2; stroke-linecap: round; opacity: .7 }
+#calplot .link { fill: none; stroke: var(--sea); stroke-width: 2.25; stroke-linecap: round }
+#calplot .arrow { fill: none; stroke: var(--ink); stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round }
+#calplot .bin { fill: var(--sea); stroke: var(--night); stroke-width: 2; transform-box: fill-box; transform-origin: center }
+#calplot .bin-label { fill: var(--ink); font-weight: 700 }
+#calplot .ring { fill: none; stroke: var(--sea); stroke-width: 2; pointer-events: none }
+#calplot .hit { fill: transparent; cursor: default }
+.calib-tip { position: absolute; z-index: 2; min-width: 14rem; padding: .6rem .75rem; border-radius: var(--r-in); background: var(--surface); border: 1px solid var(--edge); box-shadow: var(--shadow-box);
+  transform: translateY(-50%); opacity: 0; pointer-events: none; transition: opacity var(--dur-micro) }
+.calib-tip.is-left { transform: translate(-100%, -50%) }
+.calib-tip.is-on { opacity: 1 }
+#comparison .calib-tip-head { font: 700 .82rem/1.3 var(--font-ui); color: var(--ink); margin-bottom: .35rem }
+.calib-tip dl { display: grid; gap: .25rem }
+.calib-tip dl > div { display: flex; justify-content: space-between; gap: 1rem; font-size: .78rem }
+.calib-tip dt { display: flex; align-items: center; gap: .4rem; color: var(--mist) }
+.calib-tip dd { font: 700 .78rem var(--font-data); color: var(--ink); white-space: nowrap }
+.calib-tip .sw { width: 9px; height: 9px; border-radius: 2px }
+.calib-tip .sw-obs { background: var(--sea) } .calib-tip .sw-mean { background: var(--mist) }
+#comparison .calib-caption { color: var(--ink); font-size: .88rem }
+.calib-caption .ico { display: inline; margin-left: .4rem; vertical-align: -3px; color: var(--sea) }
+#comparison .calib-note { margin-top: -.45rem; font-size: .82rem }
 .calibration { margin-top: .6rem }
 .calibration ul { display: grid; gap: .35rem; margin-top: .4rem; font: .8rem/1.45 var(--font-data); color: var(--mist) }
 .budget dl { display: grid; gap: .55rem }
@@ -67,20 +95,36 @@ footer a { display: inline-block }
 }
 @media (max-width: 760px) { .gallery-group { padding: .9rem .85rem 1rem } }
 #what-if { margin: 2.2rem 0; scroll-margin-block-start: 1rem }
-.what-if-board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 1.4rem 2rem; padding-block: 1rem }
-.what-if-picker label { display: block; font-weight: 700; margin-bottom: .35rem }
-.what-if-picker select { width: 100%; max-width: 24rem; color: var(--ink); background: var(--surface); text-transform: none; letter-spacing: normal; font-size: 1rem }
-.what-if-picker p, .what-if-notice, .what-if-answer p { color: var(--mist); font-size: .9rem }
-.what-if-picker p { margin-top: .4rem }
-.what-if-answer { min-width: 0; padding: .9rem 1rem; background: var(--surface); border: 1px solid var(--faint) }
-.what-if-target { font-family: var(--font-data) }
-#what-if-result { display: block; font: 700 1.35rem/1.25 var(--font-ui); margin-block: .35rem }
+/* archived hours: a picker card and an answer card, built like the instrument boxes */
+.what-if-board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 1rem; margin-top: 1rem }
+.what-if-picker, .what-if-answer { display: flex; flex-direction: column; gap: .7rem; min-width: 0; padding: 1rem 1.15rem 1.1rem; background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r-box); box-shadow: var(--shadow-box) }
+.what-if-picker label { font: 700 .82rem/1.2 var(--font-display); letter-spacing: .12em; text-transform: uppercase; color: var(--ink); padding-bottom: .6rem; border-bottom: 1px solid var(--line) }
+.what-if-select { position: relative }
+.what-if-select select { appearance: none; width: 100%; min-height: 48px; padding: .6rem 2.6rem .6rem .9rem; border: 1px solid var(--faint); border-radius: var(--r-in); background: var(--night); color: var(--ink); font: 700 .95rem/1.2 var(--font-data); text-transform: none; letter-spacing: 0 }
+.what-if-select select:has(option[value=""]:checked) { font: 400 .95rem/1.2 var(--font-ui) }
+.what-if-select .ico { position: absolute; right: .9rem; top: 50%; translate: 0 -50%; color: var(--mist); pointer-events: none }
+.what-if-select:hover .ico { color: var(--ink) }
+.what-if-picker p, .what-if-answer p { color: var(--mist); font-size: .85rem }
+#what-if .what-if-notice { display: flex; align-items: center; gap: .55rem; margin-top: auto; padding-top: .9rem; border-top: 1px solid var(--faint); font-size: .82rem }
+.what-if-notice .ico { color: var(--ink) }
+.what-if-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem 1rem; padding-bottom: .6rem; border-bottom: 1px solid var(--line) }
+#what-if .what-if-target { padding: .35rem .75rem; border-radius: 999px; background: var(--raise); color: var(--ink); font: 700 .72rem/1.2 var(--font-data); letter-spacing: .1em; text-transform: uppercase }
+.what-if-target:empty { display: none }
+#what-if-result { display: block; font: 700 clamp(1.5rem, 3vw, 2.1rem)/1.1 var(--font-ui); color: var(--ink) }
 #what-if-result[data-released="true"] { color: var(--sea); font-family: var(--font-data) }
-#what-if-rules { margin-top: .6rem }
-.what-if-rule { border-top: 1px solid var(--faint); padding-block: .3rem; font-size: .88rem; overflow-wrap: anywhere }
-.what-if-rule[data-decision="allow"] > span:nth-child(3) { color: var(--accent) }
+#what-if-reason:empty { display: none }
+/* Cedar decisions on an inset tile, read like the gate rows above */
+#what-if-rules { display: grid; margin-top: auto; padding: .15rem .85rem; border-radius: var(--r-in); background: var(--night) }
+#what-if-rules[hidden] { display: none }
+#what-if-rules li + li { border-top: 1px solid var(--faint) }
+.what-if-rule { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem; padding: .6rem 0; font: .8rem/1.4 var(--font-data); text-transform: uppercase; letter-spacing: .04em; color: var(--ink); overflow-wrap: anywhere }
+.what-if-rule .sep { color: var(--mist) }
+.what-if-rule > span:nth-child(5) { color: var(--mist) }
+.what-if-rule[data-decision="allow"] > span:nth-child(3) { color: var(--accent); font-weight: 700 }
+.what-if-rule[data-decision="deny"] > span:nth-child(3) { padding: 0 .3rem; background: var(--ink); color: var(--night); font-weight: 700 }
 @media (max-width: 760px) {
-  .what-if-board { grid-template-columns: minmax(0, 1fr); gap: .8rem }
+  .what-if-board { grid-template-columns: minmax(0, 1fr) }
+  .what-if-picker, .what-if-answer { padding: .85rem .8rem .9rem }
 }
 #today { margin: 1.4rem 0 2rem }
 #today-heading { font: 700 clamp(2rem, 5vw, 3.6rem)/1.1 var(--font-display); text-wrap: balance }

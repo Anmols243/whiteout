@@ -3,18 +3,23 @@
       <div class="what-if-board">
         <div class="what-if-picker">
           <label for="what-if-hour">Archived issue hour</label>
-          <select id="what-if-hour" disabled aria-describedby="what-if-scope">
-            <option value="">Choose a saved hour</option>
-          </select>
+          <div class="what-if-select">
+            <select id="what-if-hour" disabled aria-describedby="what-if-scope">
+              <option value="">Choose a saved hour</option>
+            </select>
+            <svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
           <p id="what-if-scope">Four saved issues on different dates. Times are in IST.</p>
+          <p class="what-if-notice"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v4h4"/><path d="M12 8v4l3 2"/></svg>Historical research only. No operational, travel or flight use.</p>
         </div>
         <div class="what-if-answer" aria-live="polite" aria-atomic="true">
-          <p>Visibility below 500 m two hours later</p>
-          <p id="what-if-target" class="what-if-target"></p>
+          <div class="what-if-head">
+            <p>Visibility below 500 m two hours later</p>
+            <p id="what-if-target" class="what-if-target"></p>
+          </div>
           <strong id="what-if-result">Choose an issue hour</strong>
           <p id="what-if-reason"></p>
           <ul id="what-if-rules" aria-label="Cedar WASM decisions" hidden></ul>
         </div>
       </div>
-      <p class="what-if-notice">Historical research only. No operational, travel or flight use.</p>
     </section>
