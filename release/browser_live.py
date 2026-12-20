@@ -89,6 +89,8 @@ def test_summary_counts_unavailable_targets_separately(browser, site):
         page.goto(url)
         expect(page.locator("#ledger-stats dd")).to_have_text(["3", "1", "1", "1", "33.3%"])
         expect(page.locator("#missing-targets")).to_contain_text("1")
+        unavailable = page.locator("#ledger-rows tr").filter(has_text="No report at the target time")
+        expect(unavailable.locator('[data-label="Observed 2 h later"]')).to_have_text("Unavailable")
         data["records"] = []
         ledger.write_text(json.dumps(data), encoding="utf-8")
         page.reload()
@@ -108,7 +110,9 @@ def test_live_panel_keeps_newest_issue_first_after_a_late_append(browser, site):
     try:
         page.clock.set_fixed_time(FIXTURE_NOW)
         page.goto(url)
-        expect(page.locator("#today-latest h3").first).to_contain_text(stamp)
+        headings = page.locator("#today-latest h2")
+        expect(headings).to_have_count(2)
+        expect(headings.first).to_contain_text(stamp)
         page.locator("#today summary").click()
         expect(page.locator("#ledger-rows tr").first.get_by_role("rowheader")).to_have_text(stamp)
         trend = page.locator("#ledger-trend")

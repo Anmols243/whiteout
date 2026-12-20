@@ -116,11 +116,11 @@
       else if (expired) add(card, "p", "Forecast expired. Refresh for updates.", "live-stale");
       const board = add(card, "div", undefined, "live-board");
       const observed = add(board, "div");
-      add(observed, "h3", "VIDP at issue · " + stamp(record.issue_utc));
+      add(observed, "h2", "VIDP at issue · " + stamp(record.issue_utc));
       add(observed, "p", "Observed visibility");
       add(observed, "strong", visibility);
       const forecast = add(board, "div");
-      add(forecast, "h3", "Target +2 h · " + stamp(record.target_utc));
+      add(forecast, "h2", "Target +2 h · " + stamp(record.target_utc));
       add(forecast, "p", "Chance of visibility below 500 m");
       if (d.released) {
         if (expired || stale) {
@@ -206,7 +206,8 @@
       add(tr, "th", stamp(record.issue_utc)).scope = "row";
       add(tr, "td", decisionText(record.decision)).dataset.label = "Decision";
       const v = record.verification;
-      add(tr, "td", v.status === "verified" ? metres(v) : "Not yet").dataset.label = "Observed 2 h later";
+      const missingObservation = v.status === "unavailable" ? "Unavailable" : "Not yet";
+      add(tr, "td", v.status === "verified" ? metres(v) : missingObservation).dataset.label = "Observed 2 h later";
       add(tr, "td", resultText(record), v.outcome === "miss" || v.outcome === "false_alert" ? "live-flag" : undefined)
         .dataset.label = "Result";
     }

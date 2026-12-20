@@ -102,7 +102,7 @@ footer a { display: inline-block }
   }
 }
 .live-card { padding: 1rem 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
-.live-card h3 { font: 700 1rem/1.35 var(--font-ui); color: var(--mist) }
+.live-card h2 { border: 0; padding: 0; letter-spacing: inherit; text-transform: inherit; font: 700 1rem/1.35 var(--font-ui); color: var(--mist) }
 .live-board { display: grid; grid-template-columns: 2fr 3fr; gap: 1rem; padding-bottom: 1rem }
 .live-board strong { display: block; margin: .25rem 0; font: 700 clamp(1.75rem, 4vw, 3rem)/1.1 var(--font-display) }
 .live-board > div + div strong { color: var(--sea) }
