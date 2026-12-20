@@ -29,6 +29,22 @@
 footer a { display: inline-block }
 @media (max-width: 1100px) { .evidence { grid-template-columns: 1fr 1fr } .budget { grid-column: 1 / -1 } }
 @media (max-width: 760px) { .evidence { grid-template-columns: 1fr } }
+#what-if { margin: 2.2rem 0; scroll-margin-block-start: 1rem }
+.what-if-board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 1.4rem 2rem; padding-block: 1rem }
+.what-if-picker label { display: block; font-weight: 700; margin-bottom: .35rem }
+.what-if-picker select { width: 100%; max-width: 24rem; color: var(--ink); background: var(--surface); text-transform: none; letter-spacing: normal; font-size: 1rem }
+.what-if-picker p, .what-if-notice, .what-if-answer p { color: var(--mist); font-size: .9rem }
+.what-if-picker p { margin-top: .4rem }
+.what-if-answer { min-width: 0; padding: .9rem 1rem; background: var(--surface); border: 1px solid var(--faint) }
+.what-if-target { font-family: var(--font-data) }
+#what-if-result { display: block; font: 700 1.35rem/1.25 var(--font-ui); margin-block: .35rem }
+#what-if-result[data-released="true"] { color: var(--sea); font-family: var(--font-data) }
+#what-if-rules { margin-top: .6rem }
+.what-if-rule { border-top: 1px solid var(--faint); padding-block: .3rem; font-size: .88rem; overflow-wrap: anywhere }
+.what-if-rule[data-decision="allow"] > span:nth-child(3) { color: var(--accent) }
+@media (max-width: 760px) {
+  .what-if-board { grid-template-columns: minmax(0, 1fr); gap: .8rem }
+}
 #today { margin: 2.2rem 0 }
 #today h2 { margin-bottom: .4rem }
 .live-note { max-width: 70ch; margin-bottom: .9rem }

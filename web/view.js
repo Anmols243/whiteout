@@ -479,6 +479,57 @@
     output.hidden = false;
   }
 
+  function setupWhatIf(issues) {
+    const picker = el("what-if-hour");
+    if (!picker) return;
+    const rules = el("what-if-rules"), answer = el("what-if-result");
+    let session, revision = 0;
+    const timestamps = issues.map(slot => slot.issue).sort();
+    picker.append(...timestamps.map(issue => new Option(stamp(Date.parse(issue)), issue)));
+    picker.disabled = false;
+    picker.onchange = async () => {
+      const version = ++revision;
+      const issue = picker.value;
+      rules.replaceChildren();
+      rules.hidden = true;
+      answer.removeAttribute("data-released");
+      text("what-if-reason", "");
+      text("what-if-target", issue ? stamp(Date.parse(issue) + 2 * H) : "");
+      answer.textContent = issue ? "Checking Cedar…" : "Choose an issue hour";
+      if (!issue) return;
+      try {
+        // Use an isolated replay session so inspecting a forecast cannot unlock the main replay.
+        session ??= WhiteoutReplay.open().catch(error => { session = null; throw error; });
+        const replay = await session;
+        if (version !== revision) return;
+        if (!await replay.seek(issue) || version !== revision) return;
+        const ticket = await replay.commit();
+        if (!ticket || version !== revision) return;
+        const { decision, policy } = ticket;
+        const released = decision.probability !== null;
+        answer.textContent = released ? percent(decision.probability) + "%" : "Forecast withheld";
+        answer.dataset.released = String(released);
+        if (!policy || policy.diagnostics.length) {
+          text("what-if-reason", "Cedar authorization was unavailable. Choose another hour or try again.");
+          return;
+        }
+        text("what-if-reason", released ? "Saved forecast from the frozen model" : decision.reason);
+        for (const trace of policy.traces) {
+          const item = document.createElement("li");
+          const summary = row([trace.action, trace.decision, trace.determining_rules.join(", ")].filter(Boolean), "what-if-rule");
+          summary.dataset.decision = trace.decision.toLowerCase();
+          item.append(summary);
+          rules.append(item);
+        }
+        rules.hidden = false;
+      } catch {
+        if (version !== revision) return;
+        answer.textContent = "Forecast unavailable";
+        text("what-if-reason", "This saved issue could not be verified. Choose another hour or try again.");
+      }
+    };
+  }
+
   async function start() {
     const replay = await WhiteoutReplay.open();
     const { issues, hero, random, misses = [], abstention, saved, example, report } = replay.manifest;
@@ -767,6 +818,7 @@
       if (event.detail === 0 || replay.receipt) advance();
     });
     await seek(slots.get(hero), "hero");
+    if (saved) setupWhatIf(issues);
     calibration();
     const m = engine();
     if (m && m.inView && el("comparison")) {

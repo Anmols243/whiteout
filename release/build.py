@@ -82,6 +82,9 @@ def public_html():
                    '  <script defer src="view.js"></script>\n  <script defer src="live.js"></script>\n')
     page = replace(page, '        <button id="example" hidden disabled><b>Policy demo</b><small></small></button>\n', "")
     page = replace_section(page, '      <div class="controls">', '    </div>\n    <p id="context">')
+    page = replace(page, '    <p id="context"></p>\n', '    <p id="context"></p>\n' + overlay("what-if.html"))
+    page = replace(page, '        <a href="#comparison">Compare results</a>\n',
+                   '        <a href="#what-if">What-if hours</a>\n        <a href="#comparison">Compare results</a>\n')
     return replace_section(page, '    <section id="comparison"', '  </main>',
                            overlay("today.html") + overlay("results.html") + overlay("footer.html"))
 

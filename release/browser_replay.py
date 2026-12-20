@@ -49,6 +49,65 @@ def browser():
         engine.close()
 
 
+@pytest.mark.parametrize("width", [1366, 375])
+def test_what_if_shows_cedar_decision_for_selected_archived_hour(browser, preview, width, tmp_path):
+    page = browser.new_page(viewport={"width": width, "height": 860}, timezone_id="America/Chicago",
+                            is_mobile=width == 375, has_touch=width == 375, reduced_motion="reduce")
+    paths, errors = [], []
+    page.on("request", lambda request: paths.append(urlsplit(request.url).path))
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    try:
+        page.goto(preview + "/whiteout/")
+        expect(page.locator("#action")).to_be_enabled()
+        panel = page.get_by_role("region", name="What if you left at a different hour?")
+        picker = panel.get_by_label("Archived issue hour")
+        expect(picker).to_be_enabled()
+        expect(picker.locator("option")).to_have_count(5)
+        expect(panel).to_contain_text("No operational, travel or flight use.")
+        picker.focus()
+        picker.press("Home")
+        picker.press("ArrowDown")
+        picker.press("Enter")
+        expect(picker).to_have_value("2025-12-01T00:00:00Z")
+        expect(panel.locator("#what-if-result")).to_have_text("Forecast withheld")
+        expect(panel).to_contain_text("ShowForecast · Deny · MissingObservation")
+        assert "%" not in panel.inner_text()
+
+        picker.select_option("2025-12-28T18:00:00Z")
+        expect(panel.locator("#what-if-target")).to_have_text("29 Dec 2025, 01:30 IST")
+        expect(panel.locator("#what-if-result")).to_have_text("60.0%")
+        expect(panel).to_contain_text("ReleaseModel · Allow · ValidatedRelease")
+        expect(panel).to_contain_text("ShowForecast · Allow · EligibleIssue")
+        assert "/whiteout/cedar_wasm_bg.wasm" in paths
+        panel.screenshot(path=tmp_path / f"what-if-{width}.png", animations="disabled")
+
+        picker.select_option("2026-01-07T17:00:00Z")
+        expect(panel.locator("#what-if-result")).to_have_text("<0.1%")
+        expect(page.locator("#stage")).to_have_text("Future hidden")
+        expect(page.locator("#actual")).to_be_empty()
+        assert not any("/truth/" in p for p in paths)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert not errors
+    finally:
+        page.close()
+
+
+def test_what_if_never_displays_score_when_cedar_is_unavailable(browser, preview):
+    page = browser.new_page()
+    try:
+        page.route("**/cedar_wasm_bg.wasm", lambda route: route.abort())
+        page.goto(preview + "/")
+        picker = page.get_by_label("Archived issue hour")
+        expect(picker).to_be_enabled()
+        picker.select_option("2025-12-28T18:00:00Z")
+        panel = page.locator("#what-if")
+        expect(panel.locator("#what-if-result")).to_have_text("Forecast withheld")
+        expect(panel).to_contain_text("Cedar authorization was unavailable")
+        assert "%" not in panel.inner_text()
+    finally:
+        page.close()
+
+
 @pytest.mark.parametrize("mount", ["/", "/whiteout/"])
 @pytest.mark.parametrize("width", [1366, 375])
 def test_packaged_replay(browser, preview, mount, width, tmp_path):
