@@ -94,7 +94,7 @@ h1 { margin: 1.4rem 0 1.2rem; font: 700 clamp(1.15rem, 2.2vw, 1.7rem)/1.2 var(--
 /* board layout */
 #instrument { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr) 360px; align-items: start;
   grid-template-areas: "scenes scenes" "chart decision" "dock dock" "why why" "gates gates" "controls controls" }
-.scenes { grid-area: scenes } .chart { grid-area: chart } .decision { grid-area: decision } .dock { grid-area: dock } .why { grid-area: why } .gates { grid-area: gates } .controls { grid-area: controls }
+.scenes { grid-area: scenes } .chart { grid-area: chart } .decision { grid-area: decision } .probe { grid-area: dock } .why { grid-area: why } .gates { grid-area: gates } .controls { grid-area: controls }
 section { min-width: 0 }
 
 /* case picker: one card, the chosen case carried by a sliding ink pill */
@@ -469,7 +469,7 @@ html[data-splash="on"] .brand-word { visibility: hidden }
 .film-line > .film-sub { margin-top: 1.1rem; font: 400 clamp(1rem, 1.7vw, 1.35rem)/1.4 var(--font-ui); max-width: 36rem }
 .film-end { top: auto; bottom: clamp(1rem, 5vh, 3.5rem); right: var(--film-x); width: auto; display: grid; gap: 1rem; padding: 1.3rem 1.4rem;
   background: color-mix(in srgb, var(--night) 90%, transparent); border: 1px solid var(--edge); border-radius: var(--r-box); box-shadow: var(--shadow-box) }
-.film.is-still .film-end { right: auto }
+.film.is-still .film-end { right: auto; bottom: auto }
 .film-end-title { font: 700 clamp(1.3rem, 2.6vw, 2.1rem)/1.1 var(--font-display); overflow: hidden }
 .film-actions { display: flex; flex-wrap: wrap; gap: .7rem }
 .film-btn { display: inline-flex; align-items: center; min-height: 44px; padding: .6rem 1.3rem; border: 1px solid var(--ink); border-radius: var(--r-in); text-decoration: none; text-transform: uppercase; letter-spacing: .08em; font: 700 .8rem/1 var(--font-ui); color: var(--ink) }

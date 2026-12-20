@@ -200,7 +200,7 @@
   // Section rail: one short tick per section on the right edge. The current section's tick is
   // longer; hover or focus names it; a press jumps there.
   function sectionRail() {
-    const stops = [[".mast", "top", "Latest"], ["#film", "film", "Descent"], ["#what-if", "what-if", "Archived hours"], ["#evidence", "evidence", "Evidence"], [".why", "why", "Forecast drivers"], [".gates", "gates", "Cedar gates"], ["#taxi", "taxi", "Runway"], ["#how", "how", "How it is built"],
+    const stops = [[".mast", "top", "Latest"], ["#what-if", "what-if", "Archived hours"], ["#film", "film", "Descent"], ["#evidence", "evidence", "Evidence"], [".why", "why", "Forecast drivers"], [".gates", "gates", "Cedar gates"], ["#taxi", "taxi", "Runway"], ["#how", "how", "How it is built"],
       ["#comparison", "comparison", "Results"], [".calib", "calibration", "Calibration"], ["footer", "sources", "Sources"]]
       .map(([selector, id, name]) => ({ node: document.querySelector(selector), id, name }))
       .filter(stop => stop.node);

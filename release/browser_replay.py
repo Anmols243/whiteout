@@ -222,6 +222,7 @@ def test_packaged_replay(browser, preview, mount, width, tmp_path):
         page.screenshot(path=tmp_path / f"{name}.png", full_page=True, animations="disabled")
 
     expect(page.locator("main > :first-child")).to_have_id("today")
+    expect(page.locator("#today-heading")).to_be_in_viewport()
     expect(page.locator("#today ~ #what-if ~ #instrument")).to_have_count(1)
     expect(page.locator(".notice")).to_contain_text("No operational")
     expect(page.locator("[data-call], #action, #reset, #you, .dock, .story")).to_have_count(0)
@@ -239,6 +240,8 @@ def test_packaged_replay(browser, preview, mount, width, tmp_path):
     check_case("60.0% risk", "ShowForecast · Allow · EligibleIssue", "250 m · Below 500 m", "2025122818.json")
     expect(page.locator("#reading")).to_have_text("600 m")
     expect(page.locator("#target")).to_have_text("29 Dec 2025, 01:30 IST")
+    expect(page.locator("#drivers li")).to_have_count(6)
+    expect(page.locator("#probe-risk")).to_have_text("60.0%")
     expect(page.locator("#plot")).to_have_accessible_name("Visibility history in metres")
     expect(page.locator("#reason")).to_have_text("Low visibility alert at the fixed cutoff.")
     expect(page.locator("#policy")).to_contain_text("159")
@@ -257,6 +260,8 @@ def test_packaged_replay(browser, preview, mount, width, tmp_path):
     check_case("Withheld", "ShowForecast · Deny · MissingObservation", "1,600 m · At or above 500 m", "2025120100.json")
     expect(page.locator("#description")).to_contain_text("Missing")
     expect(page.locator("#sandbox")).to_be_hidden()
+    expect(page.locator("#why-body")).to_be_hidden()
+    expect(page.locator("#probe")).to_be_hidden()
     assert "%" not in page.locator("#instrument").inner_text()
     screenshot("abstention")
 
