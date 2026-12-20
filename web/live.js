@@ -1,7 +1,8 @@
-// Live ledger panel. Reads live/ledger.json, checks its hash chain, renders text only.
+// Live ledger panel. Check the issuance chain before displaying entries or totals.
 (() => {
   "use strict";
   const STALE_AFTER = 150 * 60000;
+  const RECENT_ISSUES = 14;
   const el = id => document.getElementById(id);
   const format = fields => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", ...fields });
   const day = format({ day: "numeric", month: "short" });
@@ -37,7 +38,12 @@
     let prev = null;
     for (const [i, record] of ledger.records.entries()) {
       const { record_hash, verification, ...body } = record;
-      if (record.seq !== i || record.prev_hash !== prev || !verification ||
+      const decision = record.decision;
+      if (record.seq !== i || record.prev_hash !== prev ||
+          !["verified", "pending", "unavailable"].includes(verification?.status) ||
+          typeof decision?.released !== "boolean" ||
+          (decision.released && (!Number.isFinite(decision.probability) ||
+            decision.probability < 0 || decision.probability > 1)) ||
           record_hash !== await sha256(canonical(body) + "\n") ||
           record.input_digest !== await sha256(canonical(record.inputs) + "\n")) return false;
       prev = record_hash;
@@ -92,9 +98,58 @@
     add(card, "p", resultText(record) + ".");
   }
 
+  function trend(recent) {
+    const plot = el("ledger-trend");
+    const labels = recent.map(({ decision }) => decision.released ? percent(decision.probability) : "withheld");
+    plot.setAttribute("aria-label", "Forecast probability by issue, oldest first: " + labels.join(", ") + ".");
+    el("trend-window").textContent = recent.length === 1 ? "Latest issue" : "Last " + recent.length + " issues";
+
+    function draw(tag, attributes) {
+      const shape = document.createElementNS(plot.namespaceURI, tag);
+      for (const [key, value] of Object.entries(attributes)) shape.setAttribute(key, value);
+      plot.append(shape);
+    }
+
+    // Each issue has a slot. Leave a gap across abstentions and missing hours.
+    let previous;
+    for (const [index, record] of recent.entries()) {
+      const x = recent.length === 1 ? 120 : 4 + 232 * index / (recent.length - 1);
+      if (!record.decision.released) {
+        draw("path", { d: `M${x - 3} 24h6`, class: "withheld-mark" });
+        previous = null;
+        continue;
+      }
+      const y = 44 - 40 * record.decision.probability;
+      const hour = Date.parse(record.issue_utc);
+      if (previous && hour - previous.hour === 3600000) {
+        draw("line", { x1: previous.x, y1: previous.y, x2: x, y2: y });
+      }
+      draw("circle", { cx: x, cy: y, r: index === recent.length - 1 ? 4 : 2.5 });
+      previous = { x, y, hour };
+    }
+  }
+
+  function summary(issues, recent) {
+    const verified = issues.filter(r => r.verification.status === "verified").length;
+    const pending = issues.filter(r => r.verification.status === "pending").length;
+    const withheld = issues.filter(r => !r.decision.released).length;
+    const unavailable = issues.length - verified - pending;
+    el("issued-count").textContent = issues.length;
+    el("verified-count").textContent = verified;
+    el("pending-count").textContent = pending;
+    el("withheld-count").textContent = withheld;
+    el("abstention-rate").textContent = (100 * withheld / issues.length).toFixed(1) + "%";
+    if (unavailable) {
+      el("missing-targets").textContent = "Target reports unavailable: " + unavailable;
+      el("missing-targets").hidden = false;
+    }
+    trend(recent);
+    el("ledger-stats").hidden = false;
+  }
+
   function rows(tbody, records) {
     tbody.replaceChildren();
-    for (const record of records.slice(-14).reverse()) {
+    for (const record of records.slice().reverse()) {
       const tr = add(tbody, "tr");
       add(tr, "th", stamp(record.issue_utc)).scope = "row";
       add(tr, "td", decisionText(record.decision)).dataset.label = "Decision";
@@ -131,7 +186,9 @@
     // Retries can append an older issue, so sort only after checking the append-order chain.
     const issues = [...ledger.records].sort((a, b) => Date.parse(a.issue_utc) - Date.parse(b.issue_utc));
     latest(card, issues.at(-1), Date.now());
-    rows(el("ledger-rows"), issues);
+    const recent = issues.slice(-RECENT_ISSUES);
+    summary(issues, recent);
+    rows(el("ledger-rows"), recent);
     el("ledger-wrap").hidden = false;
   }
 

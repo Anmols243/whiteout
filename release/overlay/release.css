@@ -32,6 +32,40 @@ footer a { display: inline-block }
 #today { margin: 2.2rem 0 }
 #today h2 { margin-bottom: .4rem }
 .live-note { max-width: 70ch; margin-bottom: .9rem }
+#ledger-stats:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 15rem;
+  align-items: center;
+  gap: .6rem 2rem;
+  border-top: 1px solid var(--line);
+  padding: 1rem 0;
+}
+#ledger-stats dl { display: grid; grid-template-columns: repeat(4, 1fr) 1.3fr; gap: .65rem }
+#ledger-stats dt, .ledger-series figcaption, #missing-targets { font-size: .9rem; color: var(--mist) }
+#ledger-stats dd { font: 700 1.65rem/1.4 var(--font-data); overflow-wrap: anywhere }
+#missing-targets { grid-column: 1 / -1 }
+.ledger-series figcaption, .ledger-series small { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem }
+.ledger-series small { font-size: .8rem; color: var(--mist) }
+.trend-guides { stroke: var(--hatch); fill: none }
+#trend-window { font-size: .82rem }
+#ledger-trend { display: block; width: 100%; fill: var(--sea) }
+#ledger-trend line { stroke: var(--sea); stroke-width: 2 }
+.withheld-mark { stroke: var(--mist); stroke-width: 2 }
+@media (max-width: 55rem) {
+  #ledger-stats:not([hidden]) { grid-template-columns: minmax(0, 1fr) }
+  .ledger-series { width: min(100%, 20rem) }
+}
+@media (max-width: 34rem) {
+  #ledger-stats dl { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem .25rem }
+  #ledger-stats dt { font-size: .85rem }
+  #ledger-stats dd { font-size: 1.3rem }
+  #ledger-stats dl > :last-child {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: baseline;
+    gap: .65rem;
+  }
+}
 .live-card { border: 1px solid var(--line); border-radius: 8px; padding: 1rem; background: var(--surface) }
 .live-card h3 { margin: 0 0 .45rem; font-size: 1rem }
 .live-card p + p { margin-top: .35rem }

@@ -78,6 +78,26 @@ def test_live_panel_marks_three_hour_old_issue_stale(browser, site):
         page.close()
 
 
+def test_summary_counts_unavailable_targets_separately(browser, site):
+    url, ledger, fixtures = site
+    data = json.loads((fixtures / "released.json").read_bytes())
+    data["records"][0]["verification"] = {"status": "unavailable"}
+    ledger.write_text(json.dumps(data), encoding="utf-8")
+    page = browser.new_page()
+    try:
+        page.clock.set_fixed_time(FIXTURE_NOW)
+        page.goto(url)
+        expect(page.locator("#ledger-stats dd")).to_have_text(["3", "1", "1", "1", "33.3%"])
+        expect(page.locator("#missing-targets")).to_contain_text("1")
+        data["records"] = []
+        ledger.write_text(json.dumps(data), encoding="utf-8")
+        page.reload()
+        expect(page.locator("#today-latest")).to_have_attribute("data-state", "empty")
+        expect(page.locator("#ledger-stats")).to_be_hidden()
+    finally:
+        page.close()
+
+
 def test_live_panel_keeps_newest_issue_first_after_a_late_append(browser, site):
     url, ledger, fixtures = site
     shutil.copyfile(fixtures / "delayed.json", ledger)
@@ -90,6 +110,12 @@ def test_live_panel_keeps_newest_issue_first_after_a_late_append(browser, site):
         page.goto(url)
         expect(page.locator("#today-latest h3")).to_contain_text(stamp)
         expect(page.locator("#ledger-rows tr").first.get_by_role("rowheader")).to_have_text(stamp)
+        trend = page.locator("#ledger-trend")
+        expect(trend).to_have_accessible_name(
+            "Forecast probability by issue, oldest first: 60.0%, withheld, 44.4%, 32.5%."
+        )
+        expect(trend.locator("circle")).to_have_count(3)
+        expect(trend.locator("line")).to_have_count(1)
     finally:
         page.close()
 
@@ -115,11 +141,23 @@ def test_live_panel_state(browser, site, fixture, width):
     expect(page.locator("#hero")).to_be_enabled()
     expect(page.locator("#comparison")).to_contain_text("35.26% Brier skill")
     rows = page.locator("#ledger-rows tr")
+    stats = page.locator("#ledger-stats")
     if state in ("released", "withheld", "stale"):
+        expect(stats).to_be_visible()
+        expect(stats.locator("dt")).to_have_text(["Issued", "Verified", "Pending", "Withheld", "Abstention rate"])
+        expected = {
+            "released": ["3", "2", "1", "1", "33.3%"],
+            "withheld": ["3", "2", "1", "2", "66.7%"],
+            "stale": ["2", "2", "0", "1", "50.0%"],
+        }
+        expect(stats.locator("dd")).to_have_text(expected[state])
+        expect(stats.locator("svg circle")).to_have_count(2 if state == "released" else 1)
+        expect(stats.locator("svg line")).to_have_count(0)
         expect(rows).to_have_count(3 if state != "stale" else 2)
         expect(page.locator("#ledger-rows")).to_contain_text("False alert")
         expect(page.locator("#ledger-rows")).to_contain_text("Withheld, low visibility observed")
     else:
+        expect(stats).to_be_hidden()
         expect(page.locator("#ledger-wrap")).to_be_hidden()
     if state == "withheld":
         expect(card).not_to_contain_text("%")
