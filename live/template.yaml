@@ -1,0 +1,139 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Whiteout live ledger. One run each hour at minute 40 UTC applies the
+  frozen model and the frozen Cedar policy to current VIDP reports and appends to a
+  hash-chained ledger in S3. Research use only. Not deployed until Anmol approves.
+
+Parameters:
+  AlertEmail:
+    Type: String
+    NoEcho: true
+    Description: Address for the monthly cost alert (entered at deploy time, never committed).
+  MonthlyBudgetUsd:
+    Type: Number
+    Default: 5
+
+Resources:
+  LedgerBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      VersioningConfiguration:
+        Status: Enabled
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      # ACLs stay blocked. Only the bucket policy below makes one object public.
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: false
+        RestrictPublicBuckets: false
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireOldLedgerVersions
+            Status: Enabled
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 90
+
+  LedgerPublicRead:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref LedgerBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: PublicReadLedgerOnly
+            Effect: Allow
+            Principal: '*'
+            Action: s3:GetObject
+            Resource: !Sub '${LedgerBucket.Arn}/live/ledger.json'
+          - Sid: RequireConditionalLedgerWrites
+            Effect: Deny
+            Principal: '*'
+            Action: s3:PutObject
+            Resource: !Sub '${LedgerBucket.Arn}/live/ledger.json'
+            Condition:
+              'Null':
+                s3:if-match: 'true'
+                s3:if-none-match: 'true'
+          - Sid: TlsOnly
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt LedgerBucket.Arn
+              - !Sub '${LedgerBucket.Arn}/*'
+            Condition:
+              Bool:
+                aws:SecureTransport: 'false'
+
+  LedgerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Hourly Whiteout live ledger run (frozen model, Cedar release checks).
+      CodeUri: ../dist/lambda/
+      Handler: live/lambda.handler
+      Runtime: nodejs22.x
+      Architectures: [x86_64]
+      MemorySize: 256
+      Timeout: 60
+      Environment:
+        Variables:
+          LEDGER_BUCKET: !Ref LedgerBucket
+          LEDGER_KEY: live/ledger.json
+      Policies:
+        - Statement:
+            - Sid: LedgerObjectOnly
+              Effect: Allow
+              Action: [s3:GetObject, s3:PutObject]
+              Resource: !Sub '${LedgerBucket.Arn}/live/ledger.json'
+      Events:
+        Hourly:
+          Type: ScheduleV2
+          Properties:
+            Description: At minute 40 UTC each hour
+            ScheduleExpression: cron(40 * * * ? *)
+            ScheduleExpressionTimezone: Etc/UTC
+            FlexibleTimeWindow:
+              Mode: 'OFF'
+            Input: '{"scheduledTime":"<aws.scheduler.scheduled-time>"}'
+            RetryPolicy:
+              MaximumRetryAttempts: 2
+              MaximumEventAgeInSeconds: 3600
+
+  LedgerFunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${LedgerFunction}
+      RetentionInDays: 14
+
+  CostAlert:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: whiteout-live-monthly
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit:
+          Amount: !Ref MonthlyBudgetUsd
+          Unit: USD
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 50
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref AlertEmail
+
+Outputs:
+  LedgerUrl:
+    Description: Public ledger object (use as the Amplify rewrite target for /live/ledger.json)
+    Value: !Sub 'https://${LedgerBucket.RegionalDomainName}/live/ledger.json'
+  FunctionName:
+    Value: !Ref LedgerFunction

@@ -1,0 +1,9 @@
+{
+  "name": "whiteout-live",
+  "private": true,
+  "description": "Hourly Whiteout ledger job with frozen model and Cedar release checks.",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test test/*.test.cjs" },
+  "dependencies": { "@cedar-policy/cedar-wasm": "4.16.0" }
+}

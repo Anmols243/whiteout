@@ -1,21 +1,23 @@
 # Whiteout
 
-Whiteout is a historical forecasting replay for airport-bound travellers, built by Monolith builders for Winter Hacks 2026. It uses archived Delhi IGI airport weather reports to estimate the probability that prevailing visibility will be below **500 metres exactly two hours after the issue time**. [Open the live replay on GitHub Pages](https://anmols243.github.io/whiteout/)
+Whiteout is an experimental visibility forecast for airport-bound travellers, built by Monolith builders for Winter Hacks 2026. It uses Delhi IGI airport weather reports to estimate the probability that prevailing visibility will be below **500 metres exactly two hours after the issue time**. The latest entry shows the observation, target hour and release decision. When a forecast is withheld, the page identifies the last release without carrying its probability forward. [Open Whiteout on AWS Amplify Hosting](https://main.d4o47gojm9ds8.amplifyapp.com/)
 
-Would I have left earlier for Delhi airport that winter night? Commit a forecast or abstention, inspect the Cedar decision, then reveal the observed outcome. The first replay starts at **23:30 IST on 28 December 2025**, when VIDP reported **600 m**. At **01:30 IST on 29 December**, the two-hour target was **250 m**. Whiteout is for historical research only.
+Choose an archived hour to inspect the Cedar decision, or compare a historical forecast directly with the observed outcome. The featured collapse began at **23:30 IST on 28 December 2025**, when VIDP reported **600 m**. At **01:30 IST on 29 December**, the two-hour target was **250 m**. Whiteout is for research only. Check official sources for travel decisions.
 
 ## Project status
 
 The frozen 2025–26 evaluation showed **35.26% Brier skill** against calibrated persistence on 1,333 paired probability scores (95% interval 18.90% to 46.48%). Brier skill measures the reduction in mean squared probability error. The detection gate remains **AMBIGUOUS**. [Final winter scorecard](reports/scorecard.md)
 
+The public reproduction command downloads the original IEM query, verifies the snapshot hash, and reruns the scorecard with the frozen model and comparison parameters. [Reproduce the evaluation](docs/data.md#reproduce-the-published-202526-evaluation)
+
 - [Project documentation index](docs/PROJECT_DOCUMENTATION_INDEX.md)
-- [Current system design](docs/architecture/RFC-001-system-design.md)
+- [Deployed architecture](docs/architecture/whiteout-deployed.html)
 - [Data and baseline reproduction notes](docs/data.md)
 - [Competition write-up](docs/submission.md)
 
 ## Build and preview
 
-Run these PowerShell commands from the repository root with `uv` and Python 3.12. The build uses the Python standard library, the vendored Cedar WASM runtime, and the committed scene extracts and saved decisions. This builds the same four-scene replay as the hosted release from tracked inputs alone.
+Run these PowerShell commands from the repository root with `uv` and Python 3.12. The build uses the Python standard library, the vendored Cedar WASM runtime, and the committed scene extracts and saved decisions. It builds the current checkout from tracked inputs. The hosted live ledger is generated separately from the ZIP.
 
 ```powershell
 $preview = New-Item -ItemType Directory -Path (Join-Path ([System.IO.Path]::GetTempPath()) ('whiteout-preview-' + [guid]::NewGuid()))
@@ -29,15 +31,22 @@ if ($LASTEXITCODE) { throw 'Release extraction failed' }
 uv run --no-project --python 3.12 python -m http.server 8040 --bind 127.0.0.1 --directory (Join-Path $preview.FullName 'site')
 ```
 
-Open [the local preview](http://127.0.0.1:8040/). Choose **Winter night**, click **Commit forecast**, then **Reveal actual**. Try **Abstention**, **Random day**, or **Review case** to see the missing-history refusal, seeded day, and worst issued miss. The full-winter replay and source archive stay in the private research workspace. [Release asset register](docs/ops/RELEASE_ASSETS.md)
+Open [the local preview](http://127.0.0.1:8040/). The local ZIP has no live ledger. Scroll to **Forecast vs observation** for the **Featured collapse**, **Abstention**, **Seeded random day** and **Worst miss**. Each case shows the recorded outcome and runs Cedar in the browser. The full-winter replay and source archive stay in the private research workspace. [Release asset register](docs/ops/RELEASE_ASSETS.md)
 
-Run the standalone ZIP and browser checks from the same checkout. The browser tests require an installed Chromium browser or Microsoft Edge.
+### Test a fresh clone
+
+Use Node.js 20 or newer, npm, `uv` with Python 3.12, and an installed Chromium browser or Microsoft Edge. Set `WHITEOUT_BROWSER` to the browser executable if automatic discovery fails. Run these commands from the repository root. The Python and packaged replay suites use separate invocations because both suites contain a module named `test_replay.py`.
 
 ```powershell
-uv run --locked --python 3.12 --with playwright==1.66.0 pytest -q release/test_replay.py release/browser_replay.py
+npm ci --prefix live
+npm test --prefix live
+uv run --locked --python 3.12 --with playwright==1.66.0 pytest -q -rs
+uv run --locked --python 3.12 --with playwright==1.66.0 pytest -q -rs release/test_replay.py release/browser_replay.py release/browser_live.py
 ```
 
-The research workspace can use `uv run --locked --python 3.12 python tools/recount.py` to compare a temporary recount against the saved evidence. The full evaluation requires the original private snapshots and receipts. The replay guide describes the recount and the mixed-line-ending option for the recorded Windows checkout. [Research replay and verification](docs/planning/REPLAY.md)
+The policy tests stage the checked-in Cedar adapter with the npm-locked WASM runtime and exercise real authorizations with synthetic inputs. The packaged browser tests exercise the shipped replay and ledger panel. Pytest reports explicit skips for private development snapshot comparisons, the private baseline freeze check, and browser parity over the full private development replay. [Private research checks](docs/planning/REPLAY.md#private-research-checks)
+
+Use the [public reproduction guide](docs/data.md#reproduce-the-published-202526-evaluation) to verify the published headline from the original IEM query. The private recount of the original ledger requires the archived sealed source tree and private evidence. Running it from current `main` fails the sealed-source check because the release and test files have changed. [Private recount requirements](docs/planning/REPLAY.md#final-winter--private-preview)
 
 ## Repository layout
 
@@ -46,12 +55,21 @@ The research workspace can use `uv run --locked --python 3.12 python tools/recou
 | [`whiteout/`](whiteout/) and [`tools/recount.py`](tools/recount.py) | Archive parsing, features, training, evaluation and a read-only recount |
 | [`policy/`](policy/) and [`web/`](web/) | Cedar policy and Node adapter, plus the static browser interface |
 | [`release/`](release/) | Reproducible ZIP builder, curated scenes, frozen bundles, Cedar WASM and release checks |
+| [`live/`](live/) | Experimental hourly ledger and deployment template |
 | [`tests/`](tests/) | Research pipeline, policy and replay tests |
 | [`docs/`](docs/) and [`reports/`](reports/) | Project documentation and aggregate evaluation evidence |
 
 ## Cedar and hosting
 
-Cedar WASM runs `ReleaseModel` and `ShowForecast` in the browser before the interface displays a saved forecast. Both decisions must allow without diagnostic errors. On denial the interface gives the reason and leaves the probability blank. The sandbox lets visitors raise the minimum supporting sample count and see a separate policy decision. Hosted assets are publicly inspectable. [Deployment record](docs/ops/RUNBOOK.md#live-deployment-on-2026-12-18)
+Cedar WASM runs `ReleaseModel` and `ShowForecast` in the browser before the interface displays a saved forecast. Both decisions must allow without diagnostic errors. On denial the interface gives the reason and leaves the probability blank. The sandbox lets visitors raise the minimum supporting sample count and see a separate policy decision. Hosted assets are publicly inspectable.
+
+AWS Amplify Hosting serves the replay. Amazon EventBridge Scheduler invokes AWS Lambda hourly at minute 40 UTC. Lambda applies the frozen model and Cedar release policy, then writes the result to the ledger in Amazon S3. Amplify proxies `/live/ledger.json` to that single public S3 object, and the browser checks the ledger's hash chain before displaying entries. [Deployment record](docs/ops/RUNBOOK.md#aws-deployment-on-2026-12-20)
+
+The historical evaluation uses archived VIDP observations. The replay uses four saved scenes from that work and applies Cedar in the browser before displaying a forecast. The hourly ledger is separate from both.
+
+![Whiteout architecture showing the live hourly ledger and the separate historical evaluation and saved replay](docs/architecture/whiteout-deployed.png)
+
+[Interactive diagram](docs/architecture/whiteout-deployed.html) · [SVG](docs/architecture/whiteout-deployed.svg) · [Archify source](docs/architecture/whiteout-deployed.archify.json)
 
 ## Evaluation
 
@@ -64,6 +82,7 @@ The evaluation fixed the cutoff on earlier winters. Across 1,424 eligible pairs,
 - The observations come from the Iowa Environmental Mesonet at Iowa State University, using the VIDP METAR archive. The replay includes small attributed numeric excerpts. [Source and query](docs/data.md) · [IEM usage policy](https://mesonet.agron.iastate.edu/disclaimer.php)
 - The release bundles Cedar WASM 4.16.0 under Apache License 2.0. [Apache 2.0 text](release/vendor/Apache-2.0.txt) · [Cedar contributors notice](release/vendor/CEDAR-NOTICE.txt) · [Distribution notice](release/vendor/NOTICE.txt)
 - NumPy and scikit-learn support the research pipeline. pytest and Playwright support tests. The repository pins the research dependencies with `uv`. [Python dependencies](pyproject.toml)
-- Anmol set the research scope and approved the evaluation protocol and curated public release. OpenAI Codex assisted with archive research, implementation, testing, review and documentation.
+- Built by Anmol Singh, Shabeeh (Dominic), Shivam Agarwal. OpenAI Codex assisted with archive research, implementation, testing, review and documentation.
+- The release includes Motion, Barlow and JetBrains Mono with their original notices. [Motion](release/vendor/Motion-LICENSE.txt) · [Barlow](release/vendor/Barlow-OFL.txt) · [JetBrains Mono](release/vendor/JetBrainsMono-OFL.txt)
 
-The licence for reusing Whiteout's project code and assets is pending the project owner's choice. See the [contribution guide](CONTRIBUTING.md) for the repository workflow.
+Whiteout's original software and documentation are available under the MIT licence. Third-party code, fonts and data retain their own terms. [MIT licence](LICENSE) · [Release asset register](docs/ops/RELEASE_ASSETS.md)

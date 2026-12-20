@@ -1,0 +1,20 @@
+    <section id="what-if" aria-labelledby="what-if-heading" tabindex="-1">
+      <h2 id="what-if-heading">What if you left at a different hour?</h2>
+      <div class="what-if-board">
+        <div class="what-if-picker">
+          <label for="what-if-hour">Archived issue hour</label>
+          <select id="what-if-hour" disabled aria-describedby="what-if-scope">
+            <option value="">Choose a saved hour</option>
+          </select>
+          <p id="what-if-scope">Four saved issues on different dates. Times are in IST.</p>
+        </div>
+        <div class="what-if-answer" aria-live="polite" aria-atomic="true">
+          <p>Visibility below 500 m two hours later</p>
+          <p id="what-if-target" class="what-if-target"></p>
+          <strong id="what-if-result">Choose an issue hour</strong>
+          <p id="what-if-reason"></p>
+          <ul id="what-if-rules" aria-label="Cedar WASM decisions" hidden></ul>
+        </div>
+      </div>
+      <p class="what-if-notice">Historical research only. No operational, travel or flight use.</p>
+    </section>

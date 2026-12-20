@@ -29,3 +29,117 @@
 footer a { display: inline-block }
 @media (max-width: 1100px) { .evidence { grid-template-columns: 1fr 1fr } .budget { grid-column: 1 / -1 } }
 @media (max-width: 760px) { .evidence { grid-template-columns: 1fr } }
+#failure-gallery { margin-block: 2rem }
+#failure-gallery h2 { margin-bottom: .65rem }
+#failure-gallery > p, .gallery-group > p { max-width: 74ch; color: var(--mist) }
+.gallery-group { margin-top: 1.35rem; padding: .85rem 0 0; border-top: 1px solid var(--line) }
+.gallery-group h3 { font: 700 1.2rem/1.2 var(--font-display); margin-bottom: .25rem }
+.gallery-group ul { margin-top: .65rem }
+.gallery-issue {
+  display: grid; grid-template-columns: minmax(11rem, 1fr) minmax(0, 2.6fr) minmax(7rem, 1fr);
+  column-gap: 1rem; row-gap: .25rem; align-items: baseline;
+  border-block-start: 1px solid var(--faint); padding-block: .55rem;
+}
+.gallery-issue time { font-weight: 700 }
+.gallery-issue b { font-family: var(--font-data); white-space: nowrap }
+.gallery-issue span { color: var(--mist); margin-inline-end: .2rem }
+.gallery-issue .gallery-reading { display: inline-block; white-space: nowrap; color: var(--ink) }
+.gallery-issue p b + span { margin-inline-start: .45rem }
+.gallery-context, .gallery-source { font-size: .9rem; margin-top: .65rem }
+@media (max-width: 900px) {
+  .gallery-issue { grid-template-columns: 1fr; gap: .15rem }
+}
+#what-if { margin: 2.2rem 0; scroll-margin-block-start: 1rem }
+.what-if-board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 1.4rem 2rem; padding-block: 1rem }
+.what-if-picker label { display: block; font-weight: 700; margin-bottom: .35rem }
+.what-if-picker select { width: 100%; max-width: 24rem; color: var(--ink); background: var(--surface); text-transform: none; letter-spacing: normal; font-size: 1rem }
+.what-if-picker p, .what-if-notice, .what-if-answer p { color: var(--mist); font-size: .9rem }
+.what-if-picker p { margin-top: .4rem }
+.what-if-answer { min-width: 0; padding: .9rem 1rem; background: var(--surface); border: 1px solid var(--faint) }
+.what-if-target { font-family: var(--font-data) }
+#what-if-result { display: block; font: 700 1.35rem/1.25 var(--font-ui); margin-block: .35rem }
+#what-if-result[data-released="true"] { color: var(--sea); font-family: var(--font-data) }
+#what-if-rules { margin-top: .6rem }
+.what-if-rule { border-top: 1px solid var(--faint); padding-block: .3rem; font-size: .88rem; overflow-wrap: anywhere }
+.what-if-rule[data-decision="allow"] > span:nth-child(3) { color: var(--accent) }
+@media (max-width: 760px) {
+  .what-if-board { grid-template-columns: minmax(0, 1fr); gap: .8rem }
+}
+#today { margin: 1.4rem 0 2rem }
+#today-heading { font: 700 clamp(2rem, 5vw, 3.6rem)/1.1 var(--font-display); text-wrap: balance }
+#ledger-stats:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 15rem;
+  align-items: center;
+  gap: .6rem 2rem;
+  border-top: 1px solid var(--line);
+  padding: 1rem 0;
+}
+#ledger-stats dl { display: grid; grid-template-columns: repeat(4, 1fr) 1.3fr; gap: .65rem }
+#ledger-stats dt, .ledger-series figcaption, #missing-targets { font-size: .9rem; color: var(--mist) }
+#ledger-stats dd { font: 700 1.65rem/1.4 var(--font-data); overflow-wrap: anywhere }
+#missing-targets { grid-column: 1 / -1 }
+.ledger-series figcaption, .ledger-series small { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem }
+.ledger-series small { font-size: .8rem; color: var(--mist) }
+.trend-guides { stroke: var(--hatch); fill: none }
+#trend-window { font-size: .82rem }
+#ledger-trend { display: block; width: 100%; fill: var(--sea) }
+#ledger-trend line { stroke: var(--sea); stroke-width: 2 }
+.withheld-mark { stroke: var(--mist); stroke-width: 2 }
+@media (max-width: 55rem) {
+  #ledger-stats:not([hidden]) { grid-template-columns: minmax(0, 1fr) }
+  .ledger-series { width: min(100%, 20rem) }
+}
+@media (max-width: 34rem) {
+  #ledger-stats dl { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem .25rem }
+  #ledger-stats dt { font-size: .85rem }
+  #ledger-stats dd { font-size: 1.3rem }
+  #ledger-stats dl > :last-child {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: baseline;
+    gap: .65rem;
+  }
+}
+.live-card { padding: 1rem 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
+.live-card h2 { border: 0; padding: 0; letter-spacing: inherit; text-transform: inherit; font: 700 1rem/1.35 var(--font-ui); color: var(--mist) }
+.live-board { display: grid; grid-template-columns: 2fr 3fr; gap: 1rem; padding-bottom: 1rem }
+.live-board strong { display: block; margin: .25rem 0; font: 700 clamp(1.75rem, 4vw, 3rem)/1.1 var(--font-display) }
+.live-board > div + div strong { color: var(--sea) }
+.live-board p { color: var(--ink) }
+.visibility-change { margin: 0; padding: 0; border: 0; min-width: 0 }
+.visibility-change legend { padding: 0; color: var(--mist); font-weight: 700 }
+.visibility-change > div { display: flex; margin: .4rem 0; gap: .25rem }
+.visibility-change label { flex: 1; max-width: 7rem; cursor: pointer }
+.visibility-change label span {
+  display: grid; min-height: 44px; place-items: center; font-size: .95rem;
+  background: var(--surface); border: 1px solid var(--line);
+}
+.visibility-change label:hover span { border-color: var(--ink) }
+.visibility-change input:checked + span { background: var(--ink); color: var(--night); font-weight: 700 }
+.visibility-change input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px }
+.visibility-change output b { display: block; font: 700 1.35rem/1.2 var(--font-ui) }
+.visibility-change output span { color: var(--mist) }
+@media (min-width: 62rem) {
+  .live-board:has(.visibility-change) { grid-template-columns: 1fr 1.1fr 1fr }
+}
+@media (width < 62rem) {
+  .visibility-change { grid-column: 1 / -1 }
+}
+.live-card .live-stale, .live-board > div + div strong.live-stale { color: var(--amber) }
+.live-card > .live-stale { margin-bottom: .75rem }
+#ledger-wrap summary { cursor: pointer; padding: .75rem 0; color: var(--sea); font-weight: 700 }
+#ledger-wrap summary:hover { text-decoration: underline }
+@media (max-width: 44rem) {
+  #today-heading { font-size: 1.65rem }
+  .live-board { grid-template-columns: 1fr }
+}
+.live-flag { color: var(--amber) }
+@media (max-width: 760px) {
+  #today table { display: block; white-space: normal }
+  #today thead { display: none }
+  #today tbody { display: block }
+  #today tr { display: block; grid-row: auto; padding: .7rem 0; border-bottom: 1px solid var(--line) }
+  #today th, #today td { display: block; text-align: left; padding: .1rem 0; border: 0 }
+  #today td::before { content: attr(data-label) ": "; color: var(--mist) }
+}

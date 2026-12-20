@@ -10,6 +10,7 @@ from whiteout.export import _browser_path
 
 
 ROOT = Path("local/replay")
+pytestmark = pytest.mark.skipif(not ROOT.is_dir(), reason="Private development replay package is absent: local/replay")
 
 
 @pytest.fixture(scope="module")

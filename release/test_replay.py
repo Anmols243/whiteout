@@ -91,12 +91,17 @@ def test_deterministic_replay_bundle(tmp_path):
     assert paths[0].read_bytes() == paths[1].read_bytes()
     with zipfile.ZipFile(paths[0]) as bundle:
         assert bundle.namelist() == sorted(ALLOWLIST)
-        assert len(bundle.namelist()) == 31
+        assert len(bundle.namelist()) == 33
         assert bundle.testzip() is None
         manifest = json.loads(bundle.read("manifest.json"))
         assert len(manifest["issues"]) == 4
         assert "report" not in manifest and manifest["saved"] is True
         assert "model.js" not in bundle.namelist()
+        assert "live/ledger.json" not in bundle.namelist()
+        assert "live.js" in bundle.namelist()
+        assert "licenses/Whiteout-MIT.txt" in bundle.namelist()
+        page = bundle.read("index.html").decode("utf-8")
+        assert "Anmol Singh, Shabeeh (Dominic), Shivam Agarwal" in page
         denied = json.loads(bundle.read("issues/2025120100.json"))
         assert denied["recorded"] == {"allowed": False}
         assert [point["metres"] for point in denied["history"]] == [None, 2100]
