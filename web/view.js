@@ -6,6 +6,9 @@
   const format = fields => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", ...fields });
   const day = format({ day: "numeric", month: "short", year: "numeric" });
   const time = format({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const short = format({ day: "2-digit", month: "short" });
+  // The board clock follows the replay: the issue time, then the reading time once revealed.
+  const board = ms => { motion.flap(el("clock"), time.format(ms)); text("clock-day", short.format(ms).toUpperCase() + " IST"); };
   const stamp = ms => day.format(ms) + ", " + time.format(ms) + " IST";
   const H = 3600000;
   const metres = point => {
@@ -246,6 +249,41 @@
   }
   sectionRail();
 
+  // How it is built: a route board. The track fills with scroll, each stop lights when the
+  // track reaches it and its status flips in once. Without Motion, or with reduced motion,
+  // the whole route is shown lit and still.
+  function howRoute() {
+    const how = el("how"), route = el("route"), fill = el("route-fill");
+    if (!how || !route || !fill) return;
+    const stops = [...route.querySelectorAll(".stop")];
+    const tag = stop => stop.querySelector(".stop-tag .flap");
+    const m = engine();
+    if (!m || !m.scroll || !m.inView) {
+      motion.flap(el("how-route"), el("how-route").textContent);
+      for (const stop of stops) { stop.classList.add("is-lit"); motion.flap(tag(stop), tag(stop).textContent); }
+      return;
+    }
+    how.classList.add("is-moving");
+    m.inView(how.querySelector(".how-head"), () => motion.flap(el("how-route"), el("how-route").textContent), { amount: .6 });
+    for (const item of how.querySelectorAll(".leg-name, .stop, .handoff")) {
+      const order = Array.prototype.indexOf.call(item.parentElement.children, item);
+      m.inView(item, node => {
+        m.animate(node, { opacity: [0, 1], x: [-14, 0] }, { duration: .5, delay: .06 * order, ease });
+      }, { amount: .4 });
+    }
+    const flipped = new WeakSet();
+    m.scroll(progress => {
+      fill.style.transform = "scaleY(" + progress + ")";
+      const inset = 6.4, reach = inset + progress * (route.offsetHeight - 2 * inset);
+      for (const stop of stops) {
+        const lit = reach >= stop.offsetTop + 24;
+        stop.classList.toggle("is-lit", lit);
+        if (lit && !flipped.has(stop)) { flipped.add(stop); motion.flap(tag(stop), tag(stop).textContent); }
+      }
+    }, { target: route, offset: ["start 0.7", "end 0.55"] });
+  }
+  howRoute();
+
   // What drives this forecast. The frozen model is a logistic score with a monotone calibration,
   // so a released probability splits exactly into one push per input on the log-odds scale.
   // Nothing here runs until Cedar has released the forecast, and the breakdown is shown only
@@ -366,16 +404,24 @@
       update();
       changed();
     }
-    function update() {
-      const p = prob(model, what), q = Math.floor(p * 1000 + .5);
+    // Same withholding rules as model.js: out-of-range inputs and the band around the cutoff.
+    function judge(x) {
+      const p = prob(model, x), q = Math.floor(p * 1000 + .5);
       const cut = model.policy.cutoff_permille, band = model.policy.band_permille;
+      const out = ranged.findIndex((index, i) => x[index] < model.transform.lower[i] || x[index] > model.transform.upper[i]);
+      if (out >= 0) return { p, status: "withheld", verdict: "Outside the training range for " + fields[out][1].toLowerCase() + ", so the policy would withhold this forecast." };
+      const near = cut !== null && Math.abs(q - cut) <= band;
+      return { p, status: near ? "withheld" : cut !== null && q >= cut ? "alert" : "clear",
+        verdict: (cut === null ? "" : q >= cut ? "At or above the " + (cut / 10).toFixed(1) + "% cutoff: the model would alert." :
+          "Below the " + (cut / 10).toFixed(1) + "% cutoff: no alert.") +
+          (near ? " This close to the cutoff, the policy withholds the forecast." : "") };
+    }
+    function update() {
+      const { p, verdict } = judge(what);
       const same = what.every((v, i) => v === now.x[i]);
       text("whatif-risk", fine(p) + "%");
       el("whatif-fill").style.transform = "scaleX(" + p + ")";
-      text("whatif-verdict", (same ? "Recorded inputs. " : "Hypothetical inputs. ") +
-        (cut === null ? "" : q >= cut ? "At or above the " + (cut / 10).toFixed(1) + "% cutoff: the model would alert." :
-          "Below the " + (cut / 10).toFixed(1) + "% cutoff: no alert.") +
-        (cut !== null && Math.abs(q - cut) <= band ? " This close to the cutoff, the policy withholds the forecast." : ""));
+      text("whatif-verdict", (same ? "Recorded inputs. " : "Hypothetical inputs. ") + verdict);
     }
     el("whatif-reset").onclick = () => {
       if (!now) return;
@@ -385,6 +431,17 @@
     };
     return {
       top: () => top,
+      // The readings the model reads, keyed by history index: 3 is the issue hour,
+      // 2 is one hour before and 0 is three hours before. Index 1 is not a model input.
+      readings: () => now ? { 0: now.x[0] - now.x[2], 2: now.x[0] - now.x[1], 3: now.x[0] } : null,
+      range: () => [model.transform.lower[0], model.transform.upper[0]],
+      probe(r) {
+        if (!now) return null;
+        const x = now.x.slice(), v = r[3];
+        x[0] = v; x[1] = v - r[2]; x[2] = v - r[0]; x[3] = Number(v === 0); x[4] = Number(v === 10000);
+        const { p, status, verdict } = judge(x);
+        return { p, status, verdict, risk: p < 1e-4 ? "<0.01%" : fine(p) + "%" };
+      },
       reset() { version++; status("Commit the forecast to see which inputs pushed the risk up or down."); },
       async show(ticket) {
         const mine = ++version, p = ticket.decision.probability;
@@ -443,6 +500,33 @@
     svg.setAttribute("aria-valuenow", String(cursor.at));
     svg.setAttribute("aria-valuetext", point.text);
     drawScrub();
+  }
+
+  // What-if probe: hypothetical readings drawn over the real ones, in ink, never in sea.
+  // v and base map history index to metres for the three readings the model reads.
+  const ghost = { v: null, base: null, geo: null, drag: -1 };
+  function drawGhost() {
+    const svg = el("plot"), g = ghost.geo;
+    svg.querySelector(".ghost")?.remove();
+    if (!ghost.v || !g) return;
+    const make = (type, attrs, parent) => {
+      const item = document.createElementNS("http://www.w3.org/2000/svg", type);
+      for (const [key, value] of Object.entries(attrs)) item.setAttribute(key, value);
+      return parent.appendChild(item);
+    };
+    const group = make("g", { class: "ghost", "aria-hidden": "true" }, svg);
+    const keys = [0, 2, 3].filter(i => g.points[i]);
+    const at = i => [g.points[i][0], i in ghost.v ? Math.max(g.top, g.y(ghost.v[i])) : g.points[i][1]];
+    const moved = keys.some(i => ghost.v[i] !== ghost.base[i]);
+    if (moved) {
+      const path = g.points.map((p, i) => p && at(i)).filter(Boolean);
+      make("path", { d: "M" + path.map(p => p.join(",")).join(" L"), class: "ghost-line" }, group);
+    }
+    for (const i of keys) {
+      const [cx, cy] = at(i), changed = ghost.v[i] !== ghost.base[i];
+      make("circle", { cx, cy, r: 16, class: "ghost-grab", "data-i": i }, group);
+      make("circle", { cx, cy, r: changed ? 5.5 : i === 3 ? 10 : 8, class: changed ? "ghost-dot" : "ghost-ring" }, group);
+    }
   }
 
   function plot(history, actual, fresh) {
@@ -520,6 +604,8 @@
     const known = [...history, ...(actual ? [actual] : [])].filter(p => p.metres !== null);
     const before = cursor.points.length;
     cursor.box = { top, bottom, left, right };
+    ghost.geo = history.length !== 4 ? null : { top, bottom, ceiling, y,
+      points: history.map(p => p.metres === null ? null : [x(Date.parse(p.issue)), y(p.metres)]) };
     cursor.points = known.map(p => {
       const at = Date.parse(p.issue);
       return { x: x(at), y: y(p.metres), label: time.format(at) + " · " + metres(p), text: stamp(at) + ", " + metres(p) };
@@ -530,6 +616,7 @@
     scrubTo(cursor.at);
     const points = actual ? [...history, actual] : history;
     text("description", points.map(p => stamp(Date.parse(p.issue)) + " " + metres(p)).join(". "));
+    drawGhost();
     if (fresh && !actual) lines.forEach(motion.draw);
     if (fresh && actual) motion.lift(veil, mark);
   }
@@ -667,7 +754,72 @@
       dates.get(slot.date).push(slot);
     }
     let history, actual, active, scene, issued = null, revision = 0, ticketNow = null;
-    const why = explainer(replay.manifest, () => syncRunway());
+    const why = explainer(replay.manifest, () => { syncRunway(); syncProbe(); });
+    const tags = { alert: "Alert", clear: "No alert", withheld: "Withheld" };
+    const names = [[0, "3 h before"], [1, "2 h before"], [2, "1 h before"], [3, "Issue hour"]];
+    function sayProbe() {
+      const result = why.probe(ghost.v);
+      if (!result) return;
+      for (const i of [0, 2, 3]) {
+        const input = el("probe-" + i);
+        if (!input) continue;
+        const shown = metres({ metres: ghost.v[i] }), changed = ghost.v[i] !== ghost.base[i];
+        input.nextElementSibling.textContent = shown;
+        input.setAttribute("aria-valuetext", shown + (changed ? ", recorded " + metres({ metres: ghost.base[i] }) : ", as recorded"));
+        input.closest("li").classList.toggle("is-changed", changed);
+      }
+      const moved = [0, 2, 3].some(i => ghost.v[i] !== ghost.base[i]);
+      text("probe-risk", result.risk);
+      el("probe-fill").style.transform = "scaleX(" + result.p + ")";
+      const tag = tags[result.status];
+      if (el("probe-tag").dataset.v !== tag) { el("probe-tag").dataset.v = tag; motion.flap(el("probe-tag"), tag); }
+      el("probe-reset").disabled = !moved;
+      text("probe-out", (moved ? "Hypothetical readings: " : "Recorded readings: ") + result.risk + " risk. " + result.verdict);
+      drawGhost();
+    }
+    function syncProbe() {
+      const base = why.readings();
+      el("probe").hidden = !base || !history || history.length !== 4;
+      if (el("probe").hidden) { ghost.v = ghost.base = null; drawGhost(); return; }
+      ghost.base = base;
+      ghost.v = { ...base };
+      const [low, high] = why.range();
+      el("probe-rows").replaceChildren(...names.map(([i, name]) => {
+        const row = Object.assign(document.createElement("li"), { className: "probe-row" });
+        const clock = time.format(Date.parse(history[i].issue));
+        row.append(Object.assign(document.createElement("span"), { className: "probe-time", textContent: clock }),
+          Object.assign(document.createElement("b"), { className: "probe-label", textContent: name }));
+        if (!(i in base)) {
+          row.classList.add("is-locked");
+          row.append(Object.assign(document.createElement("span"), { className: "probe-skip", textContent: "Not a model input" }),
+            Object.assign(document.createElement("output"), { textContent: metres(history[i]) }));
+          return row;
+        }
+        const input = Object.assign(document.createElement("input"), { type: "range", id: "probe-" + i, min: low, max: high, step: 50 });
+        input.value = base[i];
+        input.setAttribute("aria-label", "Reading at " + clock + " IST, " + name);
+        input.addEventListener("input", () => { ghost.v[i] = Number(input.value); sayProbe(); });
+        row.append(input, document.createElement("output"));
+        return row;
+      }));
+      el("probe-tag").dataset.v = "";
+      sayProbe();
+    }
+    el("probe-reset").addEventListener("click", () => {
+      if (!ghost.base) return;
+      ghost.v = { ...ghost.base };
+      for (const i of [0, 2, 3]) if (el("probe-" + i)) el("probe-" + i).value = ghost.base[i];
+      sayProbe();
+    });
+    function dragProbe(event) {
+      const g = ghost.geo, input = el("probe-" + ghost.drag);
+      if (!g || !input) return;
+      const py = event.clientY - el("plot").getBoundingClientRect().top;
+      const [low, high] = why.range();
+      const v = Math.round(g.ceiling * (g.bottom - py) / (g.bottom - g.top) / 50) * 50;
+      input.value = Math.max(low, Math.min(high, g.ceiling, v));
+      input.dispatchEvent(new Event("input"));
+    }
     const syncRunway = () => runway?.feed({ history, actual, ticket: ticketNow, drivers: why.top(),
       outcome: document.body.dataset.state === "revealed" ? { model: el("model").textContent } : null });
     new ResizeObserver(() => { plot(history, actual); calibration(); }).observe(document.body);
@@ -685,7 +837,21 @@
       else return;
       event.preventDefault();
     });
+    chart.addEventListener("pointerdown", event => {
+      const grab = event.target.closest(".ghost-grab");
+      if (!grab || !ghost.v) return;
+      ghost.drag = Number(grab.dataset.i);
+      cursor.on = false;
+      drawScrub();
+      chart.setPointerCapture(event.pointerId);
+      chart.classList.add("is-dragging");
+      event.preventDefault();
+    });
+    const drop = () => { ghost.drag = -1; chart.classList.remove("is-dragging"); };
+    chart.addEventListener("pointerup", drop);
+    chart.addEventListener("pointercancel", drop);
     chart.addEventListener("pointermove", event => {
+      if (ghost.drag >= 0) return dragProbe(event);
       if (!cursor.points.length || event.pointerType === "touch") return;
       const px = event.clientX - chart.getBoundingClientRect().left;
       cursor.on = true;
@@ -747,7 +913,7 @@
       const at = Date.parse(slot.issue);
       text("issued", stamp(at));
       text("target", stamp(at + 2 * H));
-      motion.flap(el("clock"), time.format(at));
+      board(at);
       for (const id of Object.keys(scenes)) el(id)?.setAttribute("aria-pressed", String(id === scene));
       text("context", notes[scene] || "Development archive. Gaps mark missing readings. Times are local to Delhi.");
       if (scrub) {
@@ -876,6 +1042,7 @@
           text("action-label", "Replay this hour");
           text("hint", "Press to replay");
           plot(history, actual, true);
+          board(Date.parse(ticketNow.issue) + 2 * H);
           setState("revealed");
           announce(el("actual").textContent + ". Model: " + el("model").textContent + ".");
           // On phones the dock is fixed; bring the scored outcome up above it.

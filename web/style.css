@@ -101,6 +101,7 @@ body[data-state="revealed"] #stage { color: var(--accent) }
 #plot .now { stroke: var(--mist); stroke-dasharray: 2 4 }
 #plot .target { stroke: var(--line); stroke-dasharray: 1 3 }
 #plot:focus-visible { outline-offset: -3px }
+#plot .scrub { pointer-events: none }
 #plot .scrub line { stroke: var(--ink); stroke-width: 1; opacity: .45 }
 #plot .scrub circle { fill: none; stroke: var(--ink); stroke-width: 2 }
 #plot .scrub rect { fill: var(--night); stroke: var(--line) }
@@ -118,6 +119,30 @@ body[data-state="revealed"] #stage { color: var(--accent) }
 #plot .actual.is-low .hit { fill: var(--danger) }
 #plot .actual.is-low .stem { stroke: var(--danger) }
 #plot .actual.is-low .dot-label { fill: var(--danger) }
+#plot .ghost-grab { fill: transparent; cursor: grab; touch-action: none; pointer-events: all }
+#plot.is-dragging, #plot.is-dragging .ghost-grab { cursor: grabbing }
+#plot .ghost-ring { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 3 3; pointer-events: none }
+#plot .ghost-dot { fill: var(--night); stroke: var(--ink); stroke-width: 2; pointer-events: none }
+#plot .ghost-line { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 5 4; opacity: .7; pointer-events: none }
+.probe { display: grid; gap: .75rem; margin-top: 1.2rem; padding: .9rem 1rem 1rem; background: var(--tile); border: 1px solid var(--faint); border-top: 3px solid var(--ink) }
+.probe-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem }
+.probe-name { font: 700 .82rem/1.2 var(--font-display); letter-spacing: .12em; text-transform: uppercase; color: var(--ink) }
+#probe-reset { padding: .3rem .7rem; font-size: .75rem }
+.probe-rows { list-style: none; display: grid; border-top: 1px solid var(--faint) }
+.probe-row { display: grid; grid-template-columns: 3.4rem 7rem minmax(0, 1fr) 5.4rem; align-items: center; gap: .3rem 1rem; min-height: 2.6rem; padding: .35rem 0; border-bottom: 1px solid var(--faint) }
+.probe-time { font: 700 .85rem/1 var(--font-data); color: var(--mist) }
+.probe-label { font: 700 .76rem/1.2 var(--font-display); letter-spacing: .1em; text-transform: uppercase; color: var(--ink) }
+.probe-row input { width: 100%; accent-color: var(--ink) }
+.probe-row output { justify-self: end; font: 700 .9rem/1 var(--font-data); color: var(--mist); white-space: nowrap }
+.probe-row.is-changed .probe-time, .probe-row.is-changed output { color: var(--ink) }
+.probe-skip { font-size: .8rem; color: var(--mist) }
+.probe-row.is-locked .probe-label { color: var(--mist) }
+.probe-result { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .4rem 1rem }
+#probe-risk { font: 700 clamp(1.6rem, 3vw, 2.2rem)/1 var(--font-data); color: var(--ink) }
+.probe-tag { font: 700 .95rem/1.4 var(--font-data); text-transform: uppercase; color: var(--ink) }
+.probe-meter .meter-fill { background: var(--mist) }
+.probe-out { font-size: .9rem; color: var(--ink) }
+.probe-note { font-size: .78rem; color: var(--mist) }
 .key { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; font-size: .78rem; color: var(--mist) }
 .key li { display: flex; align-items: center; gap: .4rem }
 .key li::before { content: ""; width: 18px; height: 10px }
@@ -280,20 +305,50 @@ footer { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--line)
 .rail-label { position: absolute; right: 32px; padding: .25rem .55rem; background: var(--tile); border: 1px solid var(--faint); font: 700 .72rem/1.2 var(--font-display); letter-spacing: .1em; text-transform: uppercase; color: var(--ink); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity var(--dur-micro) }
 .rail a:hover .rail-label, .rail a:focus-visible .rail-label { opacity: 1 }
 /* how it is built: two lanes of the real pipeline, joined by drawn arrows */
-.how { display: grid; gap: 1.4rem; margin-top: 3rem }
-.lane { display: grid; gap: .6rem }
-.lane-name { font: 700 .78rem/1.2 var(--font-display); letter-spacing: .12em; text-transform: uppercase; color: var(--mist) }
-.flow { list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2.2rem }
-.flow li { position: relative; display: grid; align-content: start; gap: .35rem; padding: .8rem .9rem; background: var(--tile); border: 1px solid var(--faint) }
-.flow b { font: 700 .85rem/1.2 var(--font-display); letter-spacing: .08em; text-transform: uppercase; color: var(--ink) }
-.flow span { font-size: .9rem; color: var(--mist) }
-.flow .flow-gate { border-color: var(--ink) }
-.flow .nb { white-space: nowrap }
-.flow li:not(:last-child)::after { content: ""; position: absolute; top: 50%; left: calc(100% + .4rem); width: 1.4rem; height: 10px; transform: translateY(-50%); background: var(--line); clip-path: polygon(0 40%, 65% 40%, 65% 0, 100% 50%, 65% 100%, 65% 60%, 0 60%) }
+.how { display: grid; gap: 1.4rem; margin-top: 3rem; padding-top: 1.4rem; border-top: 3px solid var(--ink) }
+.how > .how-head h2, .how-head h2 { border: 0; padding: 0 }
+.how-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .6rem 1.4rem; padding-bottom: .6rem; border-bottom: 1px solid var(--line) }
+.how-route { font: 700 clamp(.85rem, 1.6vw, 1.15rem)/1.4 var(--font-data); color: var(--ink) }
+.route { position: relative; display: grid; gap: 1.2rem; padding-left: 2.6rem }
+.route-track { position: absolute; left: .7rem; top: .4rem; bottom: .4rem; width: 2px; background: var(--faint) }
+.route-fill { position: absolute; inset: 0; background: var(--ink); transform-origin: top; transform: scaleY(1) }
+.leg { display: grid; gap: .5rem }
+.leg-name { display: flex; align-items: baseline; gap: .8rem; font: 700 .78rem/1.2 var(--font-display); letter-spacing: .12em; text-transform: uppercase; color: var(--mist) }
+.leg-name span { font-family: var(--font-data); letter-spacing: .04em; color: var(--ink); padding: .15rem .4rem; background: var(--tile); border: 1px solid var(--faint) }
+.stops { list-style: none; display: grid; border-top: 1px solid var(--faint) }
+.stop { position: relative; display: grid; grid-template-columns: 3rem minmax(9rem, 14rem) minmax(0, 1fr) 8.5rem; align-items: baseline; gap: .4rem 1.2rem; padding: .85rem 0; border-bottom: 1px solid var(--faint); transition: background-color var(--dur-micro) }
+.stop:hover { background: rgb(243 238 226 / .03) }
+.stop-node { position: absolute; left: calc(-1.9rem - 6px); top: 1.15rem; width: 12px; height: 12px; background: var(--night); border: 2px solid var(--line); transition: background-color .3s, border-color .3s }
+.stop.is-lit .stop-node { background: var(--ink); border-color: var(--ink) }
+.stop-no { font: 700 1.6rem/1 var(--font-data); color: var(--line); transition: color .3s }
+.stop.is-lit .stop-no { color: var(--ink) }
+.stop-name { font: 700 .95rem/1.2 var(--font-display); letter-spacing: .08em; text-transform: uppercase; color: var(--ink) }
+.stop-text { font-size: .92rem; color: var(--mist) }
+.stop-text .nb { white-space: nowrap }
+.stop-tag { justify-self: end; font: 700 .82rem/1.4 var(--font-data); text-transform: uppercase; color: var(--mist); transition: color .3s }
+.stop.is-lit .stop-tag { color: var(--ink) }
+/* the Cedar stop carries a boom gate that lifts once the route reaches it */
+.stop-gate .stop-node { overflow: visible }
+.boom { position: absolute; left: 4px; top: 2px; width: 1.45rem; height: 4px; background: repeating-linear-gradient(90deg, var(--ink) 0 6px, var(--hatch) 6px 12px); transform-origin: 0 50%; transform: rotate(0deg); transition: transform .7s var(--ease-out) }
+.stop-gate.is-lit .boom { transform: rotate(-62deg) }
+.handoff { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem .8rem; padding: .7rem .9rem; background: var(--tile); border: 1px dashed var(--line); font-size: .88rem; color: var(--mist) }
+.handoff span { font: 700 .75rem/1.2 var(--font-data); text-transform: uppercase; letter-spacing: .06em; color: var(--ink) }
 .how-note { color: var(--mist); font-size: .9rem }
+/* motion: rows rise in as they enter, only when Motion runs and motion is allowed */
+.how.is-moving .stop, .how.is-moving .leg-name, .how.is-moving .handoff { opacity: 0 }
 @media (max-width: 760px) {
-  .flow { grid-auto-flow: row; gap: 1.8rem }
-  .flow li:not(:last-child)::after { top: calc(100% + .3rem); left: 50%; width: 10px; height: 1.2rem; transform: translateX(-50%); clip-path: polygon(40% 0, 60% 0, 60% 65%, 100% 65%, 50% 100%, 0 65%, 40% 65%) }
+  .probe-row { grid-template-columns: 3.2rem minmax(0, 1fr) auto; padding: .5rem 0 }
+  .probe-row input, .probe-skip { grid-column: 1 / -1; grid-row: 2 }
+  .probe-row output { grid-column: 3; grid-row: 1 }
+}
+@media (max-width: 760px) {
+  .route { padding-left: 2rem }
+  .route-track { left: .45rem }
+  .stop-node { left: calc(-1.55rem - 6px) }
+  .stop { grid-template-columns: auto minmax(0, 1fr) auto; gap: .3rem .8rem }
+  .stop-no { font-size: 1.1rem }
+  .stop-text { grid-column: 1 / -1 }
+  .stop-tag { grid-column: 3; grid-row: 1 }
 }
 /* what drives this forecast: exact per-input pushes, the alert tipping point, and a what-if */
 .why { display: grid; gap: 1rem }
@@ -330,3 +385,4 @@ footer { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--line)
   .driver-bar { grid-column: 1 / -1 }
   .driver-x { grid-row: 1; grid-column: 2 }
 }
+.lede { max-width: 62ch; margin: 0 0 1.4rem; font-size: 1rem; line-height: 1.55; color: var(--mist) }
