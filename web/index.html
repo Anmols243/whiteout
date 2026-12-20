@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b0c0e">
+  <meta name="theme-color" content="#1b1e24">
   <title>Whiteout: Delhi airport visibility</title>
   <script>
     (() => {
@@ -17,7 +17,7 @@
       function applyTheme() {
         const theme = choice ?? system;
         root.dataset.theme = theme;
-        document.querySelector('meta[name="theme-color"]').content = theme === "dark" ? "#0b0c0e" : "#f1f5f6";
+        document.querySelector('meta[name="theme-color"]').content = theme === "dark" ? "#1b1e24" : "#e7e9ea";
         toggle?.setAttribute("aria-pressed", String(theme === "dark"));
       }
       function choose(theme) {
@@ -38,6 +38,13 @@
       });
     })();
   </script>
+  <script>
+    (() => {
+      let seen = false;
+      try { seen = sessionStorage.getItem("whiteout-splash") === "1"; } catch { /* storage can be blocked */ }
+      if (seen || matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.dataset.splash = "skip";
+    })();
+  </script>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <script defer src="model.js"></script>
@@ -48,6 +55,15 @@
   <script defer src="daylight-dial.js"></script>
 </head>
 <body data-state="loading">
+  <div class="splash" id="splash" aria-hidden="true">
+    <div class="splash-back"><svg class="splash-ridges" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice"></svg></div>
+    <div class="splash-mark">
+      <p class="splash-word" id="splash-word">Whiteout</p>
+      <span class="splash-rule"></span>
+      <p class="splash-sub">VIDP Delhi IGI</p>
+    </div>
+  </div>
+  <noscript><style>.splash { display: none }</style></noscript>
   <div class="fog" aria-hidden="true">
     <svg class="fog-defs" width="0" height="0">
       <filter id="fog-filter">
@@ -64,7 +80,7 @@
   <header class="mast">
     <strong class="brand">
       <svg viewBox="0 0 46 32" width="34" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><path d="M9 5h26M3 12h20m6 0h12M6 19h9m6 0h16M13 26h18"/></svg>
-      Whiteout
+      <span class="brand-word">Whiteout</span>
     </strong>
     <span class="station"><b>VIDP</b> Delhi IGI</span>
     <span class="clock" aria-hidden="true"><span class="flap" id="clock">--:--</span><small>IST</small></span>
@@ -74,6 +90,32 @@
     </div>
     <p class="notice">Experimental research only. No operational, travel or flight use. Check official sources for travel decisions.</p>
   </header>
+  <section class="film" id="film" aria-label="Whiteout in brief">
+    <div class="film-stage">
+      <svg class="film-scene" id="film-scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+      <div class="film-dots film-dots-a" aria-hidden="true"></div>
+      <div class="film-dots film-dots-b" aria-hidden="true"></div>
+      <div class="film-line film-title" data-in="-.05" data-out=".22">
+        <p class="film-word"><span>Whiteout.</span></p>
+        <p class="film-sub"><span>Delhi IGI visibility, two hours ahead, replayed from the archive.</span></p>
+      </div>
+      <div class="film-line" data-in=".25" data-out=".39">
+        <p><span>On a winter night, visibility at Delhi IGI can fall below 500&nbsp;m within hours.</span></p>
+      </div>
+      <div class="film-line film-mid" data-in=".43" data-out=".58">
+        <p><span>A frozen model reads the last four hourly reports and gives the chance of visibility below 500&nbsp;m two hours on.</span></p>
+      </div>
+      <div class="film-line" data-in=".63" data-out=".78">
+        <p><span>Cedar checks every forecast before its number may be shown.</span></p>
+      </div>
+      <div class="film-line film-end" data-in=".84" data-out="9">
+        <p class="film-end-title"><span>Then the archive shows what happened.</span></p>
+        <div class="film-actions"><a class="film-btn is-solid" href="#evidence">See the evidence</a><a class="film-btn" href="#how">How it is built</a></div>
+        <ul class="film-cards" id="film-cards" aria-label="Saved cases"></ul>
+      </div>
+      <p class="film-cue" aria-hidden="true">Scroll to descend</p>
+    </div>
+  </section>
   <p class="metar" aria-hidden="true"><span class="flap" id="metar">VIDP</span></p>
   <main>
     <h1>Delhi airport visibility archive</h1>
@@ -87,35 +129,30 @@
         <button id="worst" disabled><b>Worst miss</b><small></small></button>
         <button id="abstention" disabled><b>Abstention</b><small></small></button>
         <button id="example" hidden disabled><b>Policy demo</b><small></small></button>
-        <a href="#comparison">Compare results</a>
+        <a class="scenes-link" href="#comparison">Compare results<svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       </nav>
-      <section class="chart" aria-labelledby="chart-h">
+      <section class="chart mat" aria-labelledby="chart-h">
         <div class="chart-head">
           <h2 id="chart-h">Visibility at issue</h2>
+          <span id="stage" role="status">Loading archive…</span>
           <p class="when"><strong id="reading">—</strong> <span id="issued"></span></p>
         </div>
-        <span id="stage" role="status">Loading archive…</span>
-        <svg id="plot" role="img" aria-label="Visibility history in metres" aria-describedby="description"></svg>
+        <div class="board-frame">
+          <span class="ruler ruler-x" aria-hidden="true"></span>
+          <span class="ruler ruler-y" aria-hidden="true"></span>
+          <div class="board" id="board">
+            <span class="board-lamp" aria-hidden="true"></span>
+            <span class="board-sweep" id="board-sweep" aria-hidden="true"></span>
+            <svg id="plot" role="img" aria-label="Visibility history in metres" aria-describedby="description"></svg>
+          </div>
+        </div>
         <p id="description" class="sr"></p>
         <ul class="key" aria-hidden="true">
           <li class="key-obs">Observed</li>
           <li class="key-thr">500 m threshold</li>
           <li class="key-fut" id="keyTarget">Actual at +2 h</li>
+          <li class="key-hint" id="key-hint" hidden><svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/></svg>Drag a ringed reading</li>
         </ul>
-        <div class="probe" id="probe" hidden>
-          <div class="probe-head">
-            <p class="probe-name" id="probe-name">What if the reports had read</p>
-            <button type="button" id="probe-reset">Recorded</button>
-          </div>
-          <ol class="probe-rows" id="probe-rows" aria-labelledby="probe-name"></ol>
-          <div class="probe-result">
-            <strong id="probe-risk"></strong>
-            <span class="probe-tag" aria-hidden="true"><span class="flap" id="probe-tag"></span></span>
-          </div>
-          <div class="probe-meter meter-track" aria-hidden="true"><div class="meter-fill" id="probe-fill"></div><div class="meter-cut"></div></div>
-          <p class="probe-out" id="probe-out" aria-live="polite"></p>
-          <p class="probe-note">Drag any ringed reading on the chart, or use the sliders. The model reads the issue hour and the changes over 1 and 3 hours, so those three readings move the risk. A hypothetical, not a forecast: the recorded decision stays fixed.</p>
-        </div>
       </section>
       <section class="decision" aria-labelledby="call-h">
         <div class="board-head">
@@ -133,7 +170,27 @@
           <strong id="actual"></strong>
           <p id="model"></p>
         </div>
+        <ul class="trust">
+          <li><svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Frozen model, pinned by SHA-256</li>
+          <li><svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>Cedar checks every forecast</li>
+          <li><svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v4h4"/><path d="M12 8v4l3 2"/></svg>Historical replay only</li>
+        </ul>
       </section>
+      <div class="probe dock" id="probe" hidden>
+        <div class="probe-head">
+          <p class="probe-name" id="probe-name">What if the reports had read</p>
+          <p class="probe-count"><span class="roll" id="probe-n"><span>0</span></span> of <span id="probe-of">3</span> readings changed<span class="probe-state" id="probe-state">Recorded</span></p>
+          <button type="button" id="probe-reset"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v4h4"/></svg>Back to recorded</button>
+        </div>
+        <ol class="probe-rows" id="probe-rows" aria-labelledby="probe-name"></ol>
+        <div class="probe-result">
+          <strong id="probe-risk"></strong>
+          <span class="probe-tag" aria-hidden="true"><span class="flap" id="probe-tag"></span></span>
+        </div>
+        <div class="probe-meter meter-track" aria-hidden="true"><div class="meter-fill" id="probe-fill"></div><div class="meter-cut"></div></div>
+        <p class="probe-out" id="probe-out" aria-live="polite"></p>
+        <p class="probe-note">Drag any ringed reading on the chart, or use the sliders. The model reads the issue hour and the changes over 1 and 3 hours, so those three readings move the risk. A hypothetical, not a forecast: the recorded decision stays fixed.</p>
+      </div>
       <section class="why" aria-labelledby="why-h">
         <h2 id="why-h">What drives this forecast</h2>
         <p class="why-status" id="why-status">Choose a case to see which inputs pushed the risk up or down.</p>

@@ -3,13 +3,17 @@
         <h2 id="results-heading">What did the 2025–26 winter show?</h2>
         <p class="gate-badge">Gate: ambiguous</p>
       </div>
+      <div class="result-summary">
       <p class="result-lead"><strong>35.26% Brier skill</strong> versus calibrated persistence
         <span>95% interval 18.90% to 46.48%</span>
       </p>
+      <div class="result-text">
       <p>Brier loss was 0.0312 for Whiteout and 0.0482 for calibrated persistence across 1,333 matched
         scores. Lower loss means better probability forecasts. A Brier skill of zero means equal loss.</p>
       <p><strong>Detection evidence was ambiguous.</strong> The paired difference in full recall was +1.59
         percentage points (−13.34 to +13.68). The interval includes zero, so no detection advantage is claimed.</p>
+      </div>
+      </div>
       <div class="evidence">
         <section class="pairs" aria-labelledby="pairs-heading">
           <h3 id="pairs-heading">Whiteout against persistence</h3>
@@ -30,8 +34,10 @@
         </section>
         <section class="calib" aria-labelledby="calib-heading">
           <h3 id="calib-heading">Calibration</h3>
+          <div class="calib-board">
           <svg id="calplot" role="img" aria-labelledby="calib-heading" aria-describedby="calib-list"
             data-bins='[[0.0042,0.0071,0.0018,0.0142,"8/1,128"],[0.1839,0.2029,0.0847,0.3243,"14/69"],[0.679,0.6471,0.5103,0.755,"88/136"]]'></svg>
+          </div>
           <details class="calibration">
             <summary>Calibration by forecast bin</summary>
             <p>Mean forecasts and observed rates of visibility below 500 m across 1,333 finite scores.

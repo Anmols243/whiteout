@@ -5,13 +5,20 @@
 @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 100 800; font-display: swap; src: url("fonts/jetbrains-mono-latin.woff2") format("woff2") }
 :root {
   color-scheme: dark;
-  --night: #0b0c0e; --surface: #131418; --raise: #1d1f24; --tile: #1a1c21; --tile-edge: #050506;
-  --ink: #f3eee2; --mist: #b5b0a4; --line: #848581; --faint: #26272c; --hatch: #3a3c43;
+  --night: #1b1e24; --surface: #22262e; --raise: #2c313b; --tile: #262a33; --tile-edge: #121419;
+  --ink: #eef0f3; --mist: #b3b9c3; --line: #858c98; --faint: #343944; --hatch: #4a505c;
   --sea: #6fdcdb;      /* observed readings and model output only */
   --amber: #ffc46b;    /* the 500 m threshold only */
   --danger: #ff887b;   /* actual readings below 500 m only */
-  --accent: #82e09a; --on-accent: #08130b;
-  --fog: rgb(243 238 226 / .15);   /* ink, thinned: the ambient fog layer */
+  --accent: #eef0f3; --on-accent: #1b1e24;   /* monochrome: actions are ink, never a hue */
+  --fog: rgb(238 240 243 / .12);
+  /* boxes: cards on the page, a hairline edge, a soft lamp inside the chart board */
+  --edge: rgb(238 240 243 / .09); --glow: rgb(238 240 243 / .07); --sheen: rgb(238 240 243 / .14); --shadow-box: 0 30px 60px -36px rgb(0 0 0 / .85);
+  --r-box: 20px; --r-in: 12px;
+  /* the opening film: slate night over a sea of cloud */
+  --sky-top: #59616f; --sky-low: #2a2f38; --cloud: #7b818c; --ceiling: #6b717c;
+  --ridge-1: #4a515e; --ridge-2: #3a404b; --ridge-3: #2a2f38; --ridge-4: #16191e; --wing: #0c0e11; --pod: #1a1d22;
+  --plain-far: #3a3f48; --plain-near: #1b1e24; --strip: #2a2e35; --lamp: #f2f3f5; --cue: #eef0f3;   /* ink, thinned: the ambient fog layer */
   --font-ui: "Barlow", "Segoe UI", system-ui, sans-serif;
   --font-display: "Barlow Semi Condensed", "Bahnschrift", "DIN Alternate", system-ui, sans-serif;
   --font-data: "JetBrains Mono", "Cascadia Mono", Consolas, "SFMono-Regular", ui-monospace, monospace;
@@ -25,11 +32,16 @@
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --night: #f1f5f6; --surface: #fcfdfe; --raise: #dde6e9; --tile: #e4ecee; --tile-edge: #a3b3ba;
-  --ink: #152a32; --mist: #43565f; --line: #63777f; --faint: #c8d3d7; --hatch: #a1b2b9;
+  --night: #e7e9ea; --surface: #f4f5f5; --raise: #d9dcde; --tile: #dde0e2; --tile-edge: #a7adb1;
+  --ink: #15181c; --mist: #474d53; --line: #646a70; --faint: #c6cacd; --hatch: #a5abaf;
   --sea: #005d65; --amber: #714500; --danger: #a2251b;
-  --accent: #17613b; --on-accent: #fff;
-  --fog: rgb(101 133 147 / .08);
+  --accent: #15181c; --on-accent: #f4f5f5;
+  --fog: rgb(110 118 124 / .08);
+  --edge: rgb(21 24 28 / .1); --glow: rgb(255 255 255 / .8); --sheen: rgb(255 255 255 / .95); --shadow-box: 0 24px 48px -32px rgb(40 46 52 / .45);
+  /* the opening film: misty ridges in daylight */
+  --sky-top: #c9cdd1; --sky-low: #eceeef; --cloud: #f4f5f6; --ceiling: #d6d9dc;
+  --ridge-1: #b2b7bc; --ridge-2: #8f959b; --ridge-3: #5c6268; --ridge-4: #2f3439; --wing: #24282d; --pod: #3a3f45;
+  --plain-far: #c4c8cc; --plain-near: #9aa0a6; --strip: #4a4f55; --lamp: #15181c; --cue: #f4f5f5;
 }
 * { box-sizing: border-box }
 body, h1, h2, h3, p, ol, ul, dl, dd, figure { margin: 0; padding: 0 }
@@ -40,7 +52,7 @@ body { max-width: 1500px; margin: auto; padding: 0 var(--pad) 2rem }
 a { color: var(--ink); text-underline-offset: 4px }
 a:hover { color: var(--accent) }
 button, select, summary, input { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation }
-button, select { background: transparent; border: 1px solid var(--line); border-radius: 0; min-height: 44px; padding: .5rem .9rem; text-transform: uppercase; letter-spacing: .06em; font-size: .85rem }
+button, select { background: transparent; border: 1px solid var(--line); border-radius: var(--r-in); min-height: 44px; padding: .5rem .9rem; text-transform: uppercase; letter-spacing: .06em; font-size: .85rem }
 button:hover:enabled, select:hover:enabled { border-color: var(--ink) }
 button:disabled, select:disabled { opacity: .55; cursor: default }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
@@ -82,30 +94,36 @@ h1 { margin: 1.4rem 0 1.2rem; font: 700 clamp(1.15rem, 2.2vw, 1.7rem)/1.2 var(--
 #error { color: var(--ink); border: 1px solid var(--amber); padding: .6rem .8rem; margin-bottom: 1rem }
 
 /* board layout */
-#instrument { display: grid; gap: 1.2rem var(--gap); grid-template-columns: 290px minmax(0, 1fr) 340px;
-  grid-template-areas: "scenes chart decision" "why why why" "gates gates gates" "controls controls controls" }
-.scenes { grid-area: scenes } .chart { grid-area: chart } .decision { grid-area: decision } .why { grid-area: why } .gates { grid-area: gates } .controls { grid-area: controls }
+#instrument { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr) 360px; align-items: start;
+  grid-template-areas: "scenes scenes" "chart decision" "dock dock" "why why" "gates gates" "controls controls" }
+.scenes { grid-area: scenes } .chart { grid-area: chart } .decision { grid-area: decision } .dock { grid-area: dock } .why { grid-area: why } .gates { grid-area: gates } .controls { grid-area: controls }
 section { min-width: 0 }
 
-/* scenes as board rows */
-.scenes { display: flex; flex-direction: column; border-top: 1px solid var(--line); align-self: start }
-.scenes button { display: grid; grid-template-columns: 1fr auto; column-gap: 1rem; align-items: center; text-align: left; border: 0; border-bottom: 1px solid var(--faint); padding: .75rem .35rem; min-height: 48px }
-.scenes button small { font: .8rem var(--font-data); color: var(--mist); letter-spacing: 0 }
-.scenes [aria-pressed="true"] { background: var(--ink); color: var(--night) }
-.scenes [aria-pressed="true"] small { color: var(--night) }
-.scenes a { padding: .8rem .35rem; text-transform: uppercase; letter-spacing: .06em; font-size: .78rem }
+/* case picker: one card, the chosen case carried by a sliding ink pill */
+.scenes { position: relative; display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--edge); border-radius: 16px }
+.scenes button { position: relative; z-index: 1; flex: 1 1 11rem; display: grid; align-content: center; gap: .15rem; text-align: left; border: 0; padding: .55rem .95rem; min-height: 56px; color: var(--mist); transition: color var(--dur-micro), background-color var(--dur-micro) }
+.scenes button:hover:enabled { color: var(--ink); border: 0; background: color-mix(in srgb, var(--ink) 6%, transparent) }
+.scenes button small { font: .78rem var(--font-data); color: inherit; letter-spacing: 0 }
+.scenes [aria-pressed="true"], .scenes [aria-pressed="true"]:hover:enabled { background: var(--accent); color: var(--on-accent) }
+.scenes.has-pill [aria-pressed="true"], .scenes.has-pill [aria-pressed="true"]:hover:enabled { background: transparent }
+.scenes-pill { position: absolute; left: 0; top: 0; width: 0; height: 0; border-radius: var(--r-in); background: var(--accent); opacity: 0; pointer-events: none }
+.scenes-link { flex: 0 0 auto; display: inline-flex; align-items: center; gap: .45rem; min-height: 56px; margin-left: auto; padding: 0 1rem; border-radius: var(--r-in); font: 700 .78rem/1 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; text-decoration: none }
+.scenes-link:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 6%, transparent) }
+.ico { flex: none; transition: transform .35s var(--ease-out) }
+.scenes-link:hover .ico { transform: translateX(3px) }
 
 #evidence { margin: 2rem 0 1rem }
 .observed-label { margin-top: .6rem; color: var(--mist); border-top: 1px solid var(--line); padding-top: .8rem }
 #model { font-weight: 700 }
 /* chart */
-.chart-head { display: flex; justify-content: space-between; align-items: end; gap: .4rem 1rem; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: .4rem }
+.chart-head { display: flex; align-items: center; gap: .5rem 1rem; flex-wrap: wrap; padding: 0 .2rem }
+.chart-head .when { margin-left: auto }
 .chart-head h2 { border: 0; padding: 0 }
 .when { color: var(--mist); font-size: .85rem }
 #reading { font: 700 2.2rem/1 var(--font-data); color: var(--ink); margin-right: .4rem }
-#stage { display: inline-block; margin-top: .7rem; padding: .25rem .5rem; background: var(--tile); font: 700 .72rem/1.2 var(--font-data); letter-spacing: .12em; text-transform: uppercase; color: var(--ink) }
-body[data-state="compared"] #stage { color: var(--accent) }
-#plot { display: block; width: 100%; height: clamp(250px, 40vh, 400px); margin-top: .4rem; overflow: visible }
+#stage { display: inline-flex; align-items: center; padding: .35rem .75rem; border-radius: 999px; background: var(--raise); font: 700 .72rem/1.2 var(--font-data); letter-spacing: .12em; text-transform: uppercase; color: var(--ink) }
+body[data-state="compared"] #stage { background: var(--ink); color: var(--night) }
+#plot { position: relative; z-index: 1; display: block; width: 100%; height: clamp(250px, 40vh, 400px); overflow: visible }
 #plot text, #calplot text { font: 11px var(--font-data); fill: var(--mist) }
 #plot .grid, #calplot .grid { stroke: var(--faint) }
 #plot .band { fill: var(--amber); opacity: .06 }
@@ -125,16 +143,29 @@ body[data-state="compared"] #stage { color: var(--accent) }
 #plot .ghost-ring { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 3 3; pointer-events: none }
 #plot .ghost-dot { fill: var(--night); stroke: var(--ink); stroke-width: 2; pointer-events: none }
 #plot .ghost-line { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 5 4; opacity: .7; pointer-events: none }
-.probe { display: grid; gap: .75rem; margin-top: 1.2rem; padding: .9rem 1rem 1rem; background: var(--tile); border: 1px solid var(--faint); border-top: 3px solid var(--ink) }
-.probe-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem }
+/* the what-if dock: the readings the chart lifted, each one draggable, with a count that rolls */
+.probe { display: grid; gap: .9rem; padding: 1rem 1.1rem 1.1rem; background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r-box) }
+.probe[hidden] { display: none }
+.probe-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.2rem }
+.probe-count { display: flex; align-items: baseline; gap: .3rem; margin-right: auto; font: 700 .95rem/1.25 var(--font-ui); color: var(--ink) }
+.probe-state { font-weight: 400; color: var(--mist) }
+.probe-state::before { content: "\00b7"; content: "\00b7" / ""; margin: 0 .45rem 0 .15rem; color: var(--line) }
+.roll { display: inline-grid; height: 1.25em; overflow: hidden; vertical-align: bottom; font-family: var(--font-data) }
+.roll > span { grid-area: 1 / 1; display: block }
 .probe-name { font: 700 .82rem/1.2 var(--font-display); letter-spacing: .12em; text-transform: uppercase; color: var(--ink) }
-#probe-reset { padding: .3rem .7rem; font-size: .75rem }
-.probe-rows { list-style: none; display: grid; border-top: 1px solid var(--faint) }
-.probe-row { display: grid; grid-template-columns: 3.4rem 7rem minmax(0, 1fr) 5.4rem; align-items: center; gap: .3rem 1rem; min-height: 2.6rem; padding: .35rem 0; border-bottom: 1px solid var(--faint) }
+#probe-reset { display: inline-flex; align-items: center; gap: .45rem; padding: .35rem .85rem; font-size: .75rem }
+#probe-reset:hover:enabled .ico { transform: rotate(-100deg) }
+.probe-rows { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem }
+.probe-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .4rem .6rem; padding: .7rem .8rem .75rem; border-radius: var(--r-in); background: var(--night) }
+.probe-time { grid-column: 1; grid-row: 1 }
+.probe-label { grid-column: 1 / -1; grid-row: 2 }
+.probe-row input, .probe-skip { grid-column: 1 / -1; grid-row: 3 }
+.probe-row.is-changed { box-shadow: inset 0 0 0 1px var(--ink) }
+.probe-row.is-locked { background: transparent; box-shadow: inset 0 0 0 1px var(--faint) }
 .probe-time { font: 700 .85rem/1 var(--font-data); color: var(--mist) }
 .probe-label { font: 700 .76rem/1.2 var(--font-display); letter-spacing: .1em; text-transform: uppercase; color: var(--ink) }
 .probe-row input { width: 100%; accent-color: var(--ink) }
-.probe-row output { justify-self: end; font: 700 .9rem/1 var(--font-data); color: var(--mist); white-space: nowrap }
+.probe-row output { grid-column: 2; grid-row: 1; justify-self: end; font: 700 .9rem/1 var(--font-data); color: var(--mist); white-space: nowrap }
 .probe-row.is-changed .probe-time, .probe-row.is-changed output { color: var(--ink) }
 .probe-skip { font-size: .8rem; color: var(--mist) }
 .probe-row.is-locked .probe-label { color: var(--mist) }
@@ -162,8 +193,27 @@ body[data-state="compared"] #stage { color: var(--accent) }
 .key-thr::before { border-top: 2px dashed var(--amber) }
 .key .key-fut::before { background: var(--ink); border-radius: 50%; width: 10px }
 
+/* the chart mat: a card with ruler edges, a board inside it, a lamp that follows the pointer */
+.mat { display: grid; gap: .75rem; padding: .95rem 1rem 1rem; background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r-box); box-shadow: var(--shadow-box) }
+.board-frame { position: relative; padding: 20px 0 0 20px }
+.ruler { position: absolute; color: var(--line); opacity: .6; pointer-events: none }
+.ruler-x { top: 4px; left: 20px; right: 0; height: 12px;
+  background: linear-gradient(90deg, currentColor 1px, transparent 1px) 0 100% / 10% 100% repeat-x, linear-gradient(90deg, currentColor 1px, transparent 1px) 0 100% / 2% 40% repeat-x }
+.ruler-y { left: 4px; top: 20px; bottom: 0; width: 12px;
+  background: linear-gradient(currentColor 1px, transparent 1px) 100% 0 / 100% 10% repeat-y, linear-gradient(currentColor 1px, transparent 1px) 100% 0 / 40% 2% repeat-y }
+.board { --lx: 74%; --ly: 14%; position: relative; isolation: isolate; overflow: hidden; padding: .55rem .5rem .1rem; border-radius: 14px; background: var(--night) }
+.board-lamp { position: absolute; inset: 0; background: radial-gradient(circle at var(--lx) var(--ly), var(--glow), transparent 55%); pointer-events: none }
+.board-sweep { position: absolute; top: 0; bottom: 0; left: 0; width: 45%; opacity: 0; background: linear-gradient(90deg, transparent, var(--sheen) 50%, transparent); pointer-events: none }
+.key { align-items: center; padding: 0 .2rem }
+.key .key-hint { display: none; margin-left: auto; padding: .35rem .75rem; border-radius: 999px; background: var(--raise); color: var(--ink); font: 700 .72rem/1.2 var(--font-data); letter-spacing: .1em; text-transform: uppercase }
+.key .key-hint::before { display: none }
+@media (hover: hover) and (pointer: fine) { .key .key-hint:not([hidden]) { display: flex } }
+
 /* decision rail */
-.decision { display: flex; flex-direction: column; gap: .8rem }
+.decision { align-self: stretch; display: flex; flex-direction: column; gap: .8rem; padding: 1rem 1.15rem 1.1rem; background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r-box) }
+.trust { display: grid; gap: .5rem; margin-top: auto; padding-top: .9rem; border-top: 1px solid var(--faint); font-size: .82rem; color: var(--mist) }
+.trust li { display: flex; align-items: center; gap: .55rem }
+.trust .ico { color: var(--ink) }
 .board-head { display: flex; justify-content: space-between; align-items: end; gap: .5rem }
 .decision .board-head { border-bottom: 1px solid var(--line) }
 .decision .board-head h2 { border: 0 }
@@ -183,7 +233,7 @@ body[data-release="allowed"] .meter { display: block }
 #actual:empty { display: none }
 body[data-low="true"] #actual { color: var(--danger) }
 /* Cedar rules as board rows */
-.gates { display: grid; gap: .5rem; perspective: 600px }
+.gates { display: grid; gap: .5rem; perspective: 600px; padding: 1rem 1.15rem 1.15rem; background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r-box) }
 #policy { display: grid }
 #policy > div { display: flex; flex-wrap: wrap; gap: 0 .2rem; padding: .65rem 0; border-bottom: 1px solid var(--faint); font: .9rem var(--font-data); text-transform: uppercase; letter-spacing: .04em; overflow-wrap: anywhere; transform-origin: 50% 50% }
 #policy .sep { color: var(--mist) }
@@ -273,9 +323,7 @@ footer { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--line)
 }
 
 @media (max-width: 1100px) {
-  #instrument { grid-template-columns: minmax(0, 1fr) 320px; grid-template-areas: "scenes scenes" "chart decision" "why why" "gates gates" "controls controls" }
-  .scenes { flex-direction: row; flex-wrap: wrap; align-items: stretch }
-  .scenes button { flex: 1 1 40%; border: 1px solid var(--line) }
+  #instrument { grid-template-columns: minmax(0, 1fr) 300px }
 }
 @media (max-width: 760px) {
   .mast { align-items: center; gap: .55rem .7rem }
@@ -283,10 +331,13 @@ footer { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--line)
   .clock { font-size: 1.35rem }
   .metar { font-size: .82rem; white-space: normal } .metar .flap { flex-wrap: wrap; row-gap: 3px }
   .notice { font-size: .875rem }
-  #instrument { grid-template-columns: minmax(0, 1fr); grid-template-areas: "scenes" "chart" "decision" "why" "gates" "controls" }
-  .scenes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; border-top: 0 }
-  .scenes button { grid-template-columns: 1fr; row-gap: .15rem; padding: .6rem .7rem }
-  .scenes a { grid-column: 1 / -1; justify-self: start }
+  #instrument { grid-template-columns: minmax(0, 1fr); grid-template-areas: "scenes" "chart" "decision" "dock" "why" "gates" "controls" }
+  .scenes { display: grid; grid-template-columns: 1fr 1fr }
+  .scenes button { padding: .55rem .75rem }
+  .scenes-link { grid-column: 1 / -1; justify-content: center; min-height: 44px; margin: 0 }
+  .mat, .probe, .decision, .why, .gates { padding: .85rem .8rem .9rem }
+  .board-frame { padding: 14px 0 0 14px }
+  .ruler-x { left: 14px; top: 2px; height: 9px } .ruler-y { top: 14px; left: 2px; width: 9px }
   #plot { height: 210px }
   #verdict { font-size: 1.7rem }
 }
@@ -331,11 +382,7 @@ footer { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--line)
 .how-note { color: var(--mist); font-size: .9rem }
 /* motion: rows rise in as they enter, only when Motion runs and motion is allowed */
 .how.is-moving .stop, .how.is-moving .leg-name, .how.is-moving .handoff { opacity: 0 }
-@media (max-width: 760px) {
-  .probe-row { grid-template-columns: 3.2rem minmax(0, 1fr) auto; padding: .5rem 0 }
-  .probe-row input, .probe-skip { grid-column: 1 / -1; grid-row: 2 }
-  .probe-row output { grid-column: 3; grid-row: 1 }
-}
+@media (max-width: 1100px) { .probe-rows { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
 @media (max-width: 760px) {
   .route { padding-left: 2rem }
   .route-track { left: .45rem }
@@ -347,7 +394,7 @@ footer { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--line)
 }
 
 /* what drives this forecast: exact log-odds pushes per input, plus a what-if tile */
-.why { display: grid; gap: 1rem }
+.why { display: grid; gap: 1rem; padding: 1rem 1.15rem 1.15rem; background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r-box) }
 .why-status { color: var(--mist) }
 .why-body { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 2.5rem }
 .why-body[hidden] { display: none }
@@ -364,7 +411,7 @@ footer { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--line)
 .driver-bar i { position: absolute; top: 0; bottom: 0; background: var(--sea) }
 .driver-bar i.is-down { background: var(--mist) }
 .driver-x { font: 700 .9rem var(--font-data); text-align: right }
-.whatif { display: grid; align-content: start; gap: .9rem; padding: 1rem 1.1rem; background: var(--tile); border: 1px solid var(--faint) }
+.whatif { display: grid; align-content: start; gap: .9rem; padding: 1rem 1.1rem; background: var(--night); border-radius: var(--r-in) }
 .whatif-name { font: 700 .78rem/1.2 var(--font-display); letter-spacing: .12em; text-transform: uppercase; color: var(--mist) }
 .whatif-fields { display: grid; gap: .7rem }
 .whatif-fields label { display: grid; grid-template-columns: 1fr auto; gap: .25rem .8rem; font-size: .9rem; color: var(--mist) }
@@ -381,3 +428,75 @@ footer { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--line)
   .driver-bar { grid-column: 1 / -1 }
   .driver-x { grid-row: 1; grid-column: 2 }
 }
+
+/* opening splash: the wordmark condenses out of the fog, then flies into the masthead */
+.splash { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; cursor: pointer; animation: splash-gone .4s 7s forwards }
+@keyframes splash-gone { to { opacity: 0; visibility: hidden } }
+html[data-splash="skip"] .splash { display: none }
+html[data-splash="on"] { overflow: hidden }
+html[data-splash="on"] .brand-word { visibility: hidden }
+.splash-back { position: absolute; inset: 0; background: var(--night) }
+.splash-ridges { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 46vh }
+.splash-ridges .r2 { fill: var(--ridge-2) } .splash-ridges .r3 { fill: var(--ridge-3) } .splash-ridges .r4 { fill: var(--ridge-4) }
+.splash-mark { position: relative; display: grid; justify-items: center; gap: 1.1rem; margin-bottom: 10vh }
+.splash-word { font: 700 clamp(2.6rem, 10vw, 8rem)/1 var(--font-display); text-transform: uppercase; letter-spacing: .14em; color: var(--ink); transform-origin: 0 0; opacity: 0; white-space: nowrap }
+.splash-word.is-on { opacity: 1 }
+.splash-word .ch { display: inline-block; opacity: 0 }
+.splash-rule { display: block; width: min(60vw, 40rem); height: 2px; background: var(--ink); transform: scaleX(0) }
+.splash-sub { font: 700 .85rem/1 var(--font-data); letter-spacing: .24em; text-transform: uppercase; color: var(--mist); opacity: 0 }
+
+/* the opening film: scroll is the playhead of a descent through the cloud */
+.film { --film-x: max(var(--pad), calc(50vw - 750px + var(--pad))); position: relative; height: 240vh; margin: 0 calc(50% - 50vw) 1.6rem }
+.film.is-still { height: auto }
+.film-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--sky-low) }
+.film.is-still .film-stage { position: relative; height: auto; min-height: 100svh; display: grid; align-content: start; gap: 2.4rem; padding: 14vh var(--film-x) 3rem }
+.film-scene { position: absolute; inset: 0; width: 100%; height: 100% }
+.film-scene .r1 { fill: var(--ridge-1) } .film-scene .r2 { fill: var(--ridge-2) } .film-scene .r3 { fill: var(--ridge-3) } .film-scene .r4 { fill: var(--ridge-4) }
+.film-wing path { fill: var(--wing) } .film-wing .film-pod { fill: var(--pod) }
+.film-fog { fill: var(--cloud) }
+.film-strip { fill: var(--strip) }
+.film-centre-line { fill: var(--lamp); opacity: .8 }
+.film-light { fill: var(--lamp) }
+.film-town { fill: var(--lamp); opacity: .55 }
+.film-dots { position: absolute; width: 190px; height: 126px; background-image: radial-gradient(var(--ink) 1.2px, transparent 1.7px); background-size: 16px 16px; opacity: .26; pointer-events: none }
+.film-dots-a { top: 20%; right: 7% }
+.film-dots-b { top: 60%; left: 3% }
+.film-line { position: absolute; left: var(--film-x); top: 18vh; width: min(48rem, calc(100vw - 2 * var(--pad))); opacity: 0; color: var(--ink) }
+.film.is-still .film-line { position: relative; left: auto; top: auto }
+.film-line > p { overflow: hidden; padding-bottom: .08em }
+.film-line > p > span, .film-end-title > span { display: block; transform: translateY(105%); will-change: transform }
+.film-line > p { font: 700 clamp(1.6rem, 3.6vw, 3.1rem)/1.1 var(--font-display); text-wrap: balance }
+.film-title { top: 13vh }
+.film-line > .film-word { font: 700 clamp(4.2rem, 14vw, 11.5rem)/1.08 var(--font-display); letter-spacing: -.01em }
+.film-line > .film-sub { margin-top: 1.1rem; font: 400 clamp(1rem, 1.7vw, 1.35rem)/1.4 var(--font-ui); max-width: 36rem }
+.film-end { top: auto; bottom: clamp(1rem, 5vh, 3.5rem); right: var(--film-x); width: auto; display: grid; gap: 1rem; padding: 1.3rem 1.4rem;
+  background: color-mix(in srgb, var(--night) 90%, transparent); border: 1px solid var(--edge); border-radius: var(--r-box); box-shadow: var(--shadow-box) }
+.film.is-still .film-end { right: auto }
+.film-end-title { font: 700 clamp(1.3rem, 2.6vw, 2.1rem)/1.1 var(--font-display); overflow: hidden }
+.film-actions { display: flex; flex-wrap: wrap; gap: .7rem }
+.film-btn { display: inline-flex; align-items: center; min-height: 44px; padding: .6rem 1.3rem; border: 1px solid var(--ink); border-radius: var(--r-in); text-decoration: none; text-transform: uppercase; letter-spacing: .08em; font: 700 .8rem/1 var(--font-ui); color: var(--ink) }
+.film-btn.is-solid { background: var(--ink); color: var(--night) }
+.film-btn:hover { color: var(--ink); background: var(--raise) }
+.film-btn.is-solid:hover { color: var(--night); background: var(--mist) }
+.film-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem }
+.film-cards:empty { display: none }
+.film-card { width: 100%; height: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; gap: .2rem .6rem; padding: .75rem .85rem; text-align: left; text-transform: none; letter-spacing: 0; background: var(--surface); border-color: var(--faint) }
+.film-card svg { grid-row: span 3; margin-top: .1rem; transform: rotate(90deg) }
+.film-card b { font: 700 .8rem/1.2 var(--font-display); letter-spacing: .08em; text-transform: uppercase }
+.film-card span { font: 700 .8rem/1.3 var(--font-data) }
+.film-card small { font-size: .75rem; color: var(--mist) }
+.film-cue { position: absolute; left: 50%; bottom: 1.6rem; transform: translateX(-50%); display: grid; justify-items: center; gap: .5rem; font: 700 .72rem/1 var(--font-data); letter-spacing: .2em; text-transform: uppercase; color: var(--cue) }
+.film-cue::after { content: ""; width: 1px; height: 2.2rem; background: var(--cue) }
+.film.is-still .film-cue, .film.is-still .film-dots { display: none }
+@media (max-width: 760px) {
+  .film { height: 220vh }
+  .film-dots { display: none }
+  .film-title { top: 11vh }
+  .film-line { top: 14vh }
+  .film-end { top: auto; left: var(--pad); right: var(--pad); padding: 1rem }
+  .film-cards { grid-template-columns: minmax(0, 1fr); gap: .45rem }
+  .film-card { padding: .55rem .7rem }
+  .film-card small { display: none }
+  .film-card svg { grid-row: span 2 }
+}
+@media (max-width: 760px) { .why, .gates { padding: .85rem .8rem .9rem } }

@@ -33,6 +33,19 @@
       }));
       if (m) m.animate(node.querySelectorAll(".tile"), { rotateX: [-90, 0], opacity: [0, 1] }, { duration: .32, delay: m.stagger(.018), ease });
     },
+    // A tally counter: the old figure rolls out as the new one rolls in.
+    roll(node, value) {
+      const next = String(value), now = node.lastElementChild;
+      if (now && now.textContent === next) return;
+      const digit = Object.assign(document.createElement("span"), { textContent: next });
+      const m = engine();
+      if (!m || !now) return node.replaceChildren(digit);
+      const up = Number(next) > Number(now.textContent);
+      now.setAttribute("aria-hidden", "true");
+      node.append(digit);
+      m.animate(now, { y: ["0%", up ? "-100%" : "100%"] }, { duration: .3, ease }).then(() => now.remove());
+      m.animate(digit, { y: [up ? "100%" : "-100%", "0%"] }, { duration: .3, ease });
+    },
     rows(nodes) { const m = engine(); if (m && nodes.length) m.animate(nodes, { rotateX: [90, 0], opacity: [0, 1] }, { duration: .34, delay: m.stagger(.14), ease }); },
     meter(fill, value) {
       fill.style.transform = "scaleX(" + value + ")";
@@ -199,7 +212,7 @@
   // Section rail: one short tick per section on the right edge. The current section's tick is
   // longer; hover or focus names it; a press jumps there.
   function sectionRail() {
-    const stops = [[".mast", "top", "Latest"], ["#what-if", "what-if", "Archived hours"], ["#evidence", "evidence", "Evidence"], [".why", "why", "Forecast drivers"], [".gates", "gates", "Cedar gates"], ["#taxi", "taxi", "Runway"], ["#how", "how", "How it is built"],
+    const stops = [[".mast", "top", "Latest"], ["#film", "film", "Descent"], ["#what-if", "what-if", "Archived hours"], ["#evidence", "evidence", "Evidence"], [".why", "why", "Forecast drivers"], [".gates", "gates", "Cedar gates"], ["#taxi", "taxi", "Runway"], ["#how", "how", "How it is built"],
       ["#comparison", "comparison", "Results"], [".calib", "calibration", "Calibration"], ["footer", "sources", "Sources"]]
       .map(([selector, id, name]) => ({ node: document.querySelector(selector), id, name }))
       .filter(stop => stop.node);
@@ -232,6 +245,324 @@
     mark();
   }
   sectionRail();
+
+  // Mountain ridges for the opening film and the splash: a few seeded peaks, then midpoint
+  // displacement, so every load draws the same range. The path runs far below its ridge line
+  // so a layer can rise through the frame without showing its lower edge.
+  const seeded = seed => () => (seed = seed * 16807 % 2147483647, (seed - 1) / 2147483646);
+  function ridge(seed, base, amp, rough = .52) {
+    const r = seeded(seed);
+    let points = Array.from({ length: 7 }, (_, i) => [-200 + i * 2000 / 6, base - r() * amp]);
+    let spread = amp * .45;
+    for (let pass = 0; pass < 6; pass++) {
+      const next = [];
+      for (let i = 0; i < points.length - 1; i++) {
+        const [ax, ay] = points[i], [bx, by] = points[i + 1];
+        next.push(points[i], [(ax + bx) / 2, (ay + by) / 2 + (r() * 2 - 1) * spread]);
+      }
+      next.push(points.at(-1));
+      points = next;
+      spread *= rough;
+    }
+    return "M-200,2600 L" + points.map(([x, y]) => x.toFixed(1) + "," + y.toFixed(1)).join(" L") + " L1800,2600 Z";
+  }
+  const svgNode = (parent, type, attrs = {}) => {
+    const item = document.createElementNS("http://www.w3.org/2000/svg", type);
+    for (const [key, value] of Object.entries(attrs)) item.setAttribute(key, value);
+    return parent.appendChild(item);
+  };
+
+  // Opening splash: the wordmark condenses out of the fog letter by letter, holds, then flies
+  // into the masthead and becomes the logo there. Any key or click skips it. It plays once a
+  // session, and never under reduced motion; a CSS timeout clears it if this script never runs.
+  function splash() {
+    const node = el("splash"), root = document.documentElement;
+    if (!node) return;
+    const finish = () => {
+      node.remove();
+      root.removeAttribute("data-splash");
+      try { sessionStorage.setItem("whiteout-splash", "1"); } catch { /* storage can be blocked */ }
+    };
+    const m = engine();
+    if (!m || root.dataset.splash === "skip") return finish();
+    root.dataset.splash = "on";
+    const ridges = node.querySelector(".splash-ridges");
+    [[5, 760, 140, "r2"], [9, 830, 120, "r3"], [13, 900, 90, "r4"]].forEach(([seed, base, amp, cls]) =>
+      svgNode(ridges, "path", { d: ridge(seed, base, amp), class: cls }));
+    const word = el("splash-word"), target = document.querySelector(".brand-word");
+    const letters = [...word.textContent.trim()];
+    word.replaceChildren(...letters.map(c => Object.assign(document.createElement("span"), { className: "ch", textContent: c })));
+    word.classList.add("is-on");
+    const chars = [...word.querySelectorAll(".ch")], mid = (chars.length - 1) / 2;
+    let over = false;
+    const timers = [];
+    const later = (s, run) => timers.push(setTimeout(run, s * 1000));
+    const skip = () => {
+      if (over) return;
+      over = true;
+      timers.forEach(clearTimeout);
+      m.animate(node, { opacity: [1, 0] }, { duration: .3 }).then(finish);
+    };
+    addEventListener("keydown", skip, { once: true });
+    node.addEventListener("pointerdown", skip);
+    const settle = .25 + chars.length * .1 + .55;
+    chars.forEach((ch, i) => m.animate(ch, { opacity: [0, 1], x: [(i - mid) * 14 + "px", "0px"], y: ["0.3em", "0em"] },
+      { duration: .6, delay: .25 + i * .1, ease }));
+    m.animate(node.querySelector(".splash-rule"), { scaleX: [0, 1] }, { duration: .7, delay: settle - .45, ease });
+    m.animate(node.querySelector(".splash-sub"), { opacity: [0, 1] }, { duration: .4, delay: settle - .2 });
+    later(settle + .45, () => {
+      if (over) return;
+      over = true;
+      removeEventListener("keydown", skip);
+      if (!target) return m.animate(node, { opacity: [1, 0] }, { duration: .5 }).then(finish);
+      const from = word.getBoundingClientRect(), to = target.getBoundingClientRect();
+      const flight = { duration: .9, ease: [.7, 0, .2, 1] };
+      m.animate(node.querySelectorAll(".splash-sub, .splash-rule"), { opacity: 0 }, { duration: .3 });
+      m.animate(node.querySelector(".splash-back"), { opacity: [1, 0] }, { duration: .7, delay: .2 });
+      m.animate(word, { x: [0, to.left - from.left], y: [0, to.top - from.top], scale: [1, to.height / from.height] }, flight)
+        .then(finish);
+    });
+  }
+
+  // The opening film. Scroll is its playhead: the camera starts above a sea of cloud, drops
+  // into it until the frame is all fog, and comes out under the ceiling over the runway. It
+  // does not run at one pace: where a line is read a screen of scrolling buys little film, and
+  // where the camera travels it buys a lot. The knots are joined by a monotone cubic, so the
+  // camera slows into a stop instead of hitting it. Lines rise out of their masks on the way
+  // in and only fade on the way out. Reduced motion shows one still frame with every line.
+  function film() {
+    const section = el("film"), svg = el("film-scene");
+    if (!section || !svg) return;
+    const TRAVEL = [[0, 0], [.25, .25], [.5, .5], [.75, .75], [1, 1]];
+    const xs = TRAVEL.map(k => k[0]), ys = TRAVEL.map(k => k[1]), n = xs.length;
+    const slope = xs.slice(1).map((x, i) => (ys[i + 1] - ys[i]) / (x - xs[i]));
+    const tangent = xs.map((_, i) => i === 0 ? slope[0] : i === n - 1 ? slope[n - 2] : slope[i - 1] * slope[i] <= 0 ? 0 :
+      3 * (xs[i + 1] - xs[i - 1]) / ((2 * xs[i + 1] - xs[i] - xs[i - 1]) / slope[i - 1] + (xs[i + 1] + xs[i] - 2 * xs[i - 1]) / slope[i]));
+    const travel = p => {
+      const i = Math.min(n - 2, Math.max(0, xs.findIndex((x, k) => p >= x && p <= xs[k + 1])));
+      const h = xs[i + 1] - xs[i], s = (p - xs[i]) / h, s2 = s * s, s3 = s2 * s;
+      return (2 * s3 - 3 * s2 + 1) * ys[i] + (s3 - 2 * s2 + s) * h * tangent[i] + (-2 * s3 + 3 * s2) * ys[i + 1] + (s3 - s2) * h * tangent[i + 1];
+    };
+    const clamp = v => Math.min(1, Math.max(0, v)), smooth = v => (v = clamp(v), v * v * (3 - 2 * v));
+
+    const defs = svgNode(svg, "defs");
+    const gradient = (id, stops, attrs = { x1: 0, y1: 0, x2: 0, y2: 1 }) => {
+      const g = svgNode(defs, "linearGradient", { id, ...attrs });
+      stops.forEach(([offset, colour, opacity = 1]) => svgNode(g, "stop", { offset, style: "stop-color:" + colour + ";stop-opacity:" + opacity }));
+    };
+    gradient("film-sky", [[0, "var(--sky-top)"], [1, "var(--sky-low)"]]);
+    gradient("film-cloud", [[0, "var(--cloud)", 0], [.18, "var(--cloud)", .85], [1, "var(--cloud)"]]);
+    gradient("film-plain", [[0, "var(--plain-far)"], [1, "var(--plain-near)"]]);
+    const above = svgNode(svg, "g", { class: "film-above" });
+    svgNode(above, "rect", { x: -200, y: -200, width: 2000, height: 1400, fill: "url(#film-sky)" });
+    const layer = (speed, build) => { const g = svgNode(above, "g"); build(g); return { g, speed }; };
+    // Each ridge is solid at its crest and dissolves into the cloud below, the way a range
+    // reads through haze; nearer ridges hold their colour further down.
+    const misty = (id, colour, top, bottom) => gradient(id, [[0, colour], [.55, colour], [1, "var(--cloud)"]],
+      { x1: 0, y1: top, x2: 0, y2: bottom, gradientUnits: "userSpaceOnUse" });
+    misty("film-r1", "var(--ridge-1)", 180, 560);
+    misty("film-r2", "var(--ridge-2)", 310, 660);
+    misty("film-r3", "var(--ridge-3)", 490, 860);
+    misty("film-r4", "var(--ridge-4)", 680, 1100);
+    const layers = [
+      layer(90, g => svgNode(g, "path", { d: ridge(3, 430, 250), fill: "url(#film-r1)" })),
+      layer(180, g => svgNode(g, "path", { d: ridge(7, 520, 210), fill: "url(#film-r2)" })),
+      layer(330, g => svgNode(g, "rect", { x: -200, y: 600, width: 2000, height: 2200, fill: "url(#film-cloud)" })),
+      layer(500, g => svgNode(g, "path", { d: ridge(11, 660, 170), fill: "url(#film-r3)" })),
+      layer(720, g => svgNode(g, "rect", { x: -200, y: 760, width: 2000, height: 2200, fill: "url(#film-cloud)", opacity: .8 })),
+      layer(980, g => svgNode(g, "path", { d: ridge(19, 820, 110), fill: "url(#film-r4)" })),
+    ];
+    // A wing in the foreground, the way a window seat sees it; it falls away as the descent starts.
+    const wing = svgNode(above, "g", { class: "film-wing" });
+    svgNode(wing, "path", { d: "M-260,700 L880,598 L930,600 L912,612 L520,676 L-260,790 Z" });
+    svgNode(wing, "path", { d: "M880,598 L902,548 L916,549 L930,600 Z" });
+    svgNode(wing, "path", { d: "M180,690 L520,676 L506,700 L170,716 Z", class: "film-pod" });
+
+    // Under the ceiling: the cloud base recedes overhead, haze softens the horizon, and the
+    // runway, its approach lights and the lights of the plain are projected in perspective,
+    // so each step of the scroll carries the view closer to the threshold.
+    gradient("film-under", [[0, "var(--ceiling)"], [1, "var(--sky-low)"]]);
+    gradient("film-haze", [[0, "var(--cloud)", 0], [.47, "var(--cloud)", .7], [1, "var(--cloud)", 0]]);
+    const puff = svgNode(defs, "radialGradient", { id: "film-puff" });
+    [[0, .95], [.55, .6], [1, 0]].forEach(([offset, alpha]) => svgNode(puff, "stop", { offset, style: "stop-color:var(--cloud);stop-opacity:" + alpha }));
+    const rand = seeded(29);
+    const below = svgNode(svg, "g", { class: "film-below" });
+    svgNode(below, "rect", { x: -200, y: -200, width: 2000, height: 640, fill: "url(#film-under)" });
+    const base = svgNode(below, "g");
+    for (let i = 0; i < 14; i++) svgNode(base, "ellipse", { cx: -100 + rand() * 1800, cy: -60 + rand() * 170, rx: 220 + rand() * 300, ry: 50 + rand() * 60, fill: "url(#film-puff)" });
+    svgNode(below, "rect", { x: -200, y: 440, width: 2000, height: 700, fill: "url(#film-plain)" });
+    svgNode(below, "rect", { x: -200, y: 360, width: 2000, height: 170, fill: "url(#film-haze)" });
+    const HORIZON = 440, FOCAL = 800, EYE = .55, NEAR = .5, FROM = 6, RUN = 5.1;
+    const at = (x, z) => [800 + x * FOCAL / z, HORIZON + EYE * FOCAL / z];
+    const dot = (parent, cls, x, k, size) => ({ x, k, size, node: svgNode(parent, "circle", { class: cls, r: 0 }) });
+    const towns = Array.from({ length: 90 }, () => dot(below, "film-town", (rand() < .5 ? -1 : 1) * (1.2 + rand() * 14), 1.5 + rand() * 18, 4));
+    const strip = svgNode(below, "path", { class: "film-strip" });
+    const dashes = svgNode(below, "path", { class: "film-centre-line" });
+    const lamps = [
+      ...Array.from({ length: 84 }, (_, i) => dot(below, "film-light", (i % 2 ? 1 : -1) * .56, Math.floor(i / 2) * .6, 6)),
+      ...Array.from({ length: 35 }, (_, i) => dot(below, "film-light", (i % 7 - 3) * .1, -(Math.floor(i / 7) + 1) * .45, 6)),
+    ];
+    const quad = (xa, za, xb, zb) => { const [x1, y1] = at(xa, za), [x2] = at(xb, za), [x3, y3] = at(xb, zb), [x4] = at(xa, zb);
+      return "M" + x1.toFixed(1) + "," + y1.toFixed(1) + "L" + x2.toFixed(1) + "," + y1.toFixed(1) + "L" + x3.toFixed(1) + "," + y3.toFixed(1) + "L" + x4.toFixed(1) + "," + y3.toFixed(1) + "Z"; };
+    function approach(move) {
+      const z0 = FROM - RUN * move;
+      strip.setAttribute("d", quad(-.5, Math.max(z0, NEAR), .5, z0 + 40));
+      let d = "";
+      for (let j = 0; j < 22; j++) {
+        const z1 = z0 + .6 + j * 1.6, z2 = z1 + .8;
+        if (z2 > NEAR) d += quad(-.02, Math.max(z1, NEAR), .02, z2);
+      }
+      dashes.setAttribute("d", d);
+      const place = (item, z) => {
+        if (z < NEAR) return item.node.setAttribute("r", 0);
+        const [x, y] = at(item.x, z);
+        item.node.setAttribute("cx", x.toFixed(1));
+        item.node.setAttribute("cy", y.toFixed(1));
+        item.node.setAttribute("r", Math.min(2 * item.size, Math.max(1, item.size / z)).toFixed(2));
+      };
+      lamps.forEach(item => place(item, z0 + item.k));
+      // Distant lights fade into the haze instead of piling up on the horizon.
+      towns.forEach(item => { place(item, item.k - RUN * move); item.node.setAttribute("fill-opacity", Math.min(1, 3.5 / Math.max(item.k - RUN * move, NEAR)).toFixed(2)); });
+      base.setAttribute("transform", "translate(0," + (-260 * move).toFixed(1) + ")");
+    }
+    approach(0);
+
+    const fog = svgNode(svg, "rect", { x: -200, y: -200, width: 2000, height: 1400, class: "film-fog", opacity: 0 });
+    // Through the cloud: darker banks stream up past the view over the white, nearer banks faster.
+    const wisp = svgNode(defs, "radialGradient", { id: "film-wisp" });
+    [[0, .55], [.6, .25], [1, 0]].forEach(([offset, alpha]) => svgNode(wisp, "stop", { offset, style: "stop-color:var(--sky-top);stop-opacity:" + alpha }));
+    const passage = [1, 1.25, 1.55].map((rate, i) => {
+      const g = svgNode(svg, "g", { opacity: [.7, .85, 1][i] });
+      for (let k = 0; k < 9; k++) svgNode(g, "ellipse", { cx: -200 + rand() * 2000, cy: rand() * 1700, rx: 300 + rand() * 340, ry: 50 + rand() * 80, fill: "url(#film-wisp)" });
+      return { g, rate };
+    });
+
+    const lines = [...section.querySelectorAll(".film-line")].map(node =>
+      ({ node, spans: node.querySelectorAll(":scope > p > span, .film-end-title > span"), from: Number(node.dataset.in), to: Number(node.dataset.out) }));
+    const cue = section.querySelector(".film-cue"), end = section.querySelector(".film-end");
+
+    function draw(t) {
+      const fall = smooth(t / .44);
+      layers.forEach(({ g, speed }) => g.setAttribute("transform", "translate(0," + (-speed * fall).toFixed(1) + ")"));
+      const w = smooth((t - .06) / .26);
+      wing.setAttribute("transform", "translate(" + (-380 * w).toFixed(1) + "," + (520 * w).toFixed(1) + ") rotate(" + (6 * w).toFixed(2) + " 400 600)");
+      const through = clamp((t - .22) / .42);
+      passage.forEach(({ g, rate }) => g.setAttribute("transform", "translate(0," + (950 - 2900 * through * rate).toFixed(1) + ")"));
+      // The white-out is held only for the moment the scene below swaps in.
+      const thick = t < .28 ? 0 : t < .42 ? smooth((t - .28) / .14) : t < .46 ? 1 : 1 - smooth((t - .46) / .14);
+      fog.setAttribute("opacity", thick.toFixed(3));
+      above.style.display = t < .45 ? "" : "none";
+      below.style.display = t < .43 ? "none" : "";
+      // The approach settles as the last frame arrives, so the runway holds still under it.
+      const v = clamp((t - .43) / .41);
+      if (t >= .43) approach(v * (2 - v));
+      for (const line of lines) {
+        const enter = smooth((t - line.from) / .045), leave = clamp((t - (line.to - .035)) / .035);
+        line.node.style.opacity = String(enter > 0 ? 1 - leave : 0);
+        line.spans.forEach(span => { span.style.transform = "translateY(" + ((1 - enter) * 105).toFixed(1) + "%)"; });
+      }
+      if (cue) cue.style.opacity = String(1 - clamp(t / .03));
+      if (end) end.inert = t < end.dataset.in - .01;
+    }
+
+    if (still.matches) {
+      section.classList.add("is-still");
+      draw(0);
+      for (const line of lines) {
+        line.node.style.opacity = "1";
+        line.spans.forEach(span => { span.style.transform = "none"; });
+      }
+      if (end) end.inert = false;
+      return;
+    }
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const box = section.getBoundingClientRect(), run = box.height - innerHeight;
+      if (box.bottom < -innerHeight || box.top > innerHeight) return;
+      draw(travel(clamp(-box.top / Math.max(1, run))));
+    };
+    addEventListener("scroll", () => { if (!frame) frame = requestAnimationFrame(update); }, { passive: true });
+    addEventListener("resize", update);
+    update();
+  }
+
+  // The film's last frame offers the saved cases as departure cards; each opens its case below.
+  function filmCards(cases) {
+    const list = el("film-cards");
+    if (!list) return;
+    list.replaceChildren(...cases.map(({ key, name, date, issue }) => {
+      const item = document.createElement("li");
+      const button = Object.assign(document.createElement("button"), { type: "button", className: "film-card" });
+      button.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V8.5l-8 5v2l8-2.5V18l-2 1.5V21l3.5-1 3.5 1v-1.5L13 18v-5z"/></svg>';
+      button.append(Object.assign(document.createElement("b"), { textContent: name }),
+        Object.assign(document.createElement("span"), { textContent: "VIDP " + date }),
+        Object.assign(document.createElement("small"), { textContent: "Issued " + issue + " IST, read at +2 h" }));
+      button.addEventListener("click", () => {
+        el(key).click();
+        document.getElementById("evidence").scrollIntoView({ behavior: still.matches ? "auto" : "smooth" });
+      });
+      item.append(button);
+      return item;
+    }));
+  }
+
+  splash();
+  film();
+
+  // Case picker: one ink pill slides under the chosen case, like a segmented control.
+  function picker() {
+    const nav = document.querySelector(".scenes");
+    if (!nav) return () => {};
+    const pill = Object.assign(document.createElement("span"), { className: "scenes-pill" });
+    pill.setAttribute("aria-hidden", "true");
+    nav.prepend(pill);
+    nav.classList.add("has-pill");
+    let shown = false;
+    function sync(instant) {
+      const on = nav.querySelector('button[aria-pressed="true"]');
+      if (!on) { pill.style.opacity = "0"; shown = false; return; }
+      const box = { left: on.offsetLeft + "px", top: on.offsetTop + "px", width: on.offsetWidth + "px", height: on.offsetHeight + "px" };
+      const m = engine();
+      if (m && shown && !instant) return m.animate(pill, box, { duration: .45, ease });
+      Object.assign(pill.style, box, { opacity: "1" });
+      shown = true;
+    }
+    new ResizeObserver(() => sync(true)).observe(nav);
+    return sync;
+  }
+  const pickPill = picker();
+
+  // The chart board: a lamp follows a fine pointer, and a band of light crosses once per new case.
+  function board() {
+    const node = el("board"), sweep = el("board-sweep");
+    if (!node) return () => {};
+    const fine = matchMedia("(hover: hover) and (pointer: fine)");
+    let frame = 0, at = [0, 0];
+    node.addEventListener("pointermove", event => {
+      if (!fine.matches || still.matches) return;
+      const r = node.getBoundingClientRect();
+      at = [100 * (event.clientX - r.left) / r.width, 100 * (event.clientY - r.top) / r.height];
+      if (!frame) frame = requestAnimationFrame(() => {
+        frame = 0;
+        node.style.setProperty("--lx", at[0].toFixed(1) + "%");
+        node.style.setProperty("--ly", at[1].toFixed(1) + "%");
+      });
+    });
+    node.addEventListener("pointerleave", () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      node.style.removeProperty("--lx");
+      node.style.removeProperty("--ly");
+    });
+    return () => {
+      const m = engine();
+      // Park the band back off the left edge so it never widens the board's scroll area.
+      if (m && sweep) m.animate(sweep, { x: ["-100%", "230%"], opacity: [.9, 0] }, { duration: 1.1, ease })
+        .then(() => m.animate(sweep, { x: "-100%" }, { duration: 0 }));
+    };
+  }
+  const sweepBoard = board();
 
   // How it is built: a route board. The track fills with scroll, each stop lights when the
   // track reaches it and its status flips in once. Without Motion, or with reduced motion,
@@ -797,6 +1128,10 @@
         input.closest("li").classList.toggle("is-changed", changed);
       }
       const moved = [0, 2, 3].some(i => ghost.v[i] !== ghost.base[i]);
+      const inputs = [0, 2, 3].filter(i => i in ghost.base);
+      motion.roll(el("probe-n"), inputs.filter(i => ghost.v[i] !== ghost.base[i]).length);
+      text("probe-of", String(inputs.length));
+      text("probe-state", moved ? "Hypothetical" : "Recorded");
       text("probe-risk", result.risk);
       el("probe-fill").style.transform = "scaleX(" + result.p + ")";
       const tag = tags[result.status];
@@ -808,6 +1143,7 @@
     function syncProbe() {
       const base = why.readings();
       el("probe").hidden = !base || !history || history.length !== 4;
+      el("key-hint").hidden = el("probe").hidden;
       if (el("probe").hidden) { ghost.v = ghost.base = null; drawGhost(); return; }
       ghost.base = base;
       ghost.v = { ...base };
@@ -929,6 +1265,7 @@
       text("issued", stamp(at));
       text("target", stamp(at + 2 * H));
       for (const id of Object.keys(scenes)) el(id)?.setAttribute("aria-pressed", String(id === selection));
+      pickPill();
       text("context", notes[selection] || "Development archive. Gaps mark missing readings. Times are local to Delhi.");
       if (scrub) {
         const hours = dates.get(slot.date);
@@ -980,6 +1317,7 @@
           alert === 1 ? (low ? "Alert confirmed" : "False alert") : (low ? "Missed low visibility" : "No alert, visibility stayed at or above 500 m"));
         text("keyTarget", missing ? "No target" : "Actual at +2 h");
         plot(history, actual, true);
+        sweepBoard();
         runway?.feed({ history, actual, ticket, outcome: el("model").textContent });
         announce([el("verdict"), el("actual"), el("model")].map(node => node.textContent).join(". "));
       } catch {
@@ -996,6 +1334,9 @@
       el(key).disabled = false;
       el(key).onclick = () => seek(slots.get(issue), key);
     }
+    filmCards(["hero", "random", "worst"].filter(key => slots.has(scenes[key])).map(key => ({ key,
+      name: el(key).querySelector("b").textContent, date: el(key).querySelector("small").textContent,
+      issue: time.format(Date.parse(scenes[key])) })));
     if (scrub) {
       for (const id of ["day", "time", "hour"]) el(id).disabled = false;
       el("day").onchange = () => {
