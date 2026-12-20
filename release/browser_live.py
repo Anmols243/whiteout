@@ -213,3 +213,21 @@ def test_failed_source_is_not_a_cedar_denial(browser, site):
         assert "Denied" not in text and "%" not in text
     finally:
         page.close()
+
+
+@pytest.mark.parametrize("fault", ["truthy", "absent", "missing", "denial", "unnamed", "diagnostics", "errors"])
+def test_hash_valid_record_requires_clean_cedar_release(browser, site, fault):
+    url, ledger, fixtures = site
+    shutil.copyfile(fixtures / f"invalid-{fault}.json", ledger)
+    page = browser.new_page()
+    try:
+        page.clock.set_fixed_time(FIXTURE_NOW)
+        page.goto(url)
+        card = page.locator("#today-latest")
+        expect(card).to_have_attribute("data-state", "invalid", timeout=2000)
+        expect(card).to_contain_text("failed its integrity check")
+        expect(page.locator("#ledger-stats")).to_be_hidden()
+        expect(page.locator("#ledger-wrap")).to_be_hidden()
+        assert "%" not in page.locator("#today").inner_text()
+    finally:
+        page.close()

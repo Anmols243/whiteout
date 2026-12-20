@@ -33,6 +33,23 @@
     return Array.from(new Uint8Array(hash), n => n.toString(16).padStart(2, "0")).join("");
   }
 
+  // Match the frozen policy's permit IDs, including the evaluation trace.
+  function authorizedRelease(cedar) {
+    const permits = [
+      ["EvaluateModel", "RetrospectiveOnly"],
+      ["ReleaseModel", "ValidatedRelease"],
+      ["ShowForecast", "EligibleIssue"],
+    ];
+    return cedar?.permitted === true &&
+      Array.isArray(cedar.diagnostics) && cedar.diagnostics.length === 0 &&
+      Array.isArray(cedar.traces) && cedar.traces.length === permits.length &&
+      permits.every(([action, id]) => cedar.traces.some(t =>
+        t?.action === action && t.decision === "Allow" &&
+        Array.isArray(t.errors) && t.errors.length === 0 &&
+        Array.isArray(t.determining_rules) && t.determining_rules.length === 1 &&
+        t.determining_rules[0] === id));
+  }
+
   async function intact(ledger) {
     if (ledger?.schema !== "whiteout-live-ledger-v1" || !Array.isArray(ledger.records)) return false;
     let prev = null;
@@ -42,7 +59,7 @@
       if (!Number.isFinite(Date.parse(record.issue_utc)) ||
           Date.parse(record.target_utc) - Date.parse(record.issue_utc) !== 7200000 ||
           !Array.isArray(record.inputs?.history) ||
-          (decision?.released && (!decision.cedar?.permitted || ![0, 1].includes(decision.alert))) ||
+          (decision?.released && (!authorizedRelease(decision.cedar) || ![0, 1].includes(decision.alert))) ||
           record.seq !== i || record.prev_hash !== prev ||
           !["verified", "pending", "unavailable"].includes(verification?.status) ||
           typeof decision?.released !== "boolean" ||

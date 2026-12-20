@@ -4,7 +4,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { load } = require("../frozen.cjs");
-const { run, HOUR } = require("../core.cjs");
+const { run, HOUR, digest, checkLedger } = require("../core.cjs");
 
 const frozen = load();
 const [out, nowArg] = process.argv.slice(2);
@@ -48,6 +48,25 @@ async function build() {
   write("delayed", delayed);
   const withheld = (await run(history, today, { frozen, fetchText: source(fog(today).slice(1)), nowMs: today + 40 * 60000 })).ledger;
   write("withheld", withheld);
+  // Keep the chain valid so the browser must check the authorization itself.
+  const corruptions = {
+    truthy: c => { c.permitted = "false"; },
+    absent: c => { delete c.traces; },
+    missing: c => { c.traces = c.traces.filter(t => t.action !== "ReleaseModel"); },
+    denial: c => { c.traces.find(t => t.action === "ShowForecast").decision = "Deny"; },
+    unnamed: c => { c.traces.find(t => t.action === "ShowForecast").determining_rules = [" "]; },
+    diagnostics: c => { c.diagnostics = ["failure"]; },
+    errors: c => { c.traces[0].errors = ["failure"]; },
+  };
+  for (const [key, corrupt] of Object.entries(corruptions)) {
+    const malformed = JSON.parse(JSON.stringify(released));
+    const record = malformed.records.at(-1);
+    corrupt(record.decision.cedar);
+    const { record_hash, verification, ...body } = record;
+    record.record_hash = digest(body);
+    checkLedger(malformed);
+    write("invalid-" + key, malformed);
+  }
   const tampered = JSON.parse(JSON.stringify(released));
   tampered.records.at(-1).decision.probability = 0.99;
   write("tampered", tampered);
