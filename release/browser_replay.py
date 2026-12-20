@@ -108,6 +108,32 @@ def test_what_if_never_displays_score_when_cedar_is_unavailable(browser, preview
         page.close()
 
 
+@pytest.mark.parametrize("width", [1366, 375])
+def test_failure_gallery(browser, preview, width, tmp_path):
+    page = browser.new_page(viewport={"width": width, "height": 860},
+                            is_mobile=width == 375, has_touch=width == 375, reduced_motion="reduce")
+    try:
+        page.goto(preview + "/#failure-gallery")
+        gallery = page.get_by_role("region", name="Failure gallery")
+        expect(gallery.locator(".gallery-issue")).to_have_count(7)
+        misses = gallery.get_by_role("region", name="Worst issued misses")
+        expect(misses.locator("time")).to_have_text(["7 Jan 2026, 22:30", "11 Jan 2026, 02:30", "10 Jan 2026, 05:30"])
+        expect(misses).to_contain_text("66.67%, 95% interval 51.40% to 78.26%")
+        onsets = gallery.get_by_role("region", name="Onset cases")
+        expect(onsets.locator(".gallery-issue").first).to_contain_text("After 1 h 500 m After 2 h 250 m")
+        expect(onsets).to_contain_text("23.81% to 66.67%")
+        expect(onsets).to_contain_text("12.49% to 41.67%")
+        seeded = gallery.get_by_role("region", name="Seeded random days")
+        expect(seeded.locator("time")).to_have_text(["19 Jan 2026, 23:30", "29 Dec 2025, 23:30"])
+        results = page.locator("#comparison")
+        for value in ("Detection evidence was ambiguous.", "Whiteout 40 · Persistence 45", "Whiteout 40 · Persistence 37"):
+            expect(results).to_contain_text(value)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        gallery.screenshot(path=tmp_path / f"gallery-{width}.png", animations="disabled")
+    finally:
+        page.close()
+
+
 @pytest.mark.parametrize("mount", ["/", "/whiteout/"])
 @pytest.mark.parametrize("width", [1366, 375])
 def test_packaged_replay(browser, preview, mount, width, tmp_path):

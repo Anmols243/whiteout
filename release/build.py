@@ -86,7 +86,8 @@ def public_html():
     page = replace(page, '        <a href="#comparison">Compare results</a>\n',
                    '        <a href="#what-if">What-if hours</a>\n        <a href="#comparison">Compare results</a>\n')
     return replace_section(page, '    <section id="comparison"', '  </main>',
-                           overlay("today.html") + overlay("results.html") + overlay("footer.html"))
+                           overlay("today.html") + overlay("results.html") +
+                           overlay("failure-gallery.html") + overlay("footer.html"))
 
 
 def public_view():
