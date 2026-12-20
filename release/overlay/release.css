@@ -107,6 +107,25 @@ footer a { display: inline-block }
 .live-board strong { display: block; margin: .25rem 0; font: 700 clamp(1.75rem, 4vw, 3rem)/1.1 var(--font-display) }
 .live-board > div + div strong { color: var(--sea) }
 .live-board p { color: var(--ink) }
+.visibility-change { margin: 0; padding: 0; border: 0; min-width: 0 }
+.visibility-change legend { padding: 0; color: var(--mist); font-weight: 700 }
+.visibility-change > div { display: flex; margin: .4rem 0; gap: .25rem }
+.visibility-change label { flex: 1; max-width: 7rem; cursor: pointer }
+.visibility-change label span {
+  display: grid; min-height: 44px; place-items: center; font-size: .95rem;
+  background: var(--surface); border: 1px solid var(--line);
+}
+.visibility-change label:hover span { border-color: var(--ink) }
+.visibility-change input:checked + span { background: var(--ink); color: var(--night); font-weight: 700 }
+.visibility-change input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px }
+.visibility-change output b { display: block; font: 700 1.35rem/1.2 var(--font-ui) }
+.visibility-change output span { color: var(--mist) }
+@media (min-width: 62rem) {
+  .live-board:has(.visibility-change) { grid-template-columns: 1fr 1.1fr 1fr }
+}
+@media (width < 62rem) {
+  .visibility-change { grid-column: 1 / -1 }
+}
 .live-card .live-stale, .live-board > div + div strong.live-stale { color: var(--amber) }
 .live-card > .live-stale { margin-bottom: .75rem }
 #ledger-wrap summary { cursor: pointer; padding: .75rem 0; color: var(--sea); font-weight: 700 }

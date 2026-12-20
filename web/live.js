@@ -11,6 +11,7 @@
   const clock = iso => time.format(Date.parse(iso)) + " IST";
   const percent = p => (p < 0.001 ? "below 0.1%" : (p * 100).toFixed(1) + "%");
   const metres = v => (v.target_low ? "below 50 m" : (v.target_high ? "10 km or more" : v.target_metres.toLocaleString("en-GB") + " m"));
+  const observedMetres = obs => metres({ target_low: obs.low, target_high: obs.high, target_metres: obs.metres });
   const OUTCOMES = {
     alert_low_observed: "Alert, low visibility observed",
     false_alert: "False alert",
@@ -93,14 +94,49 @@
     return "Waiting for the " + clock(record.target_utc) + " report";
   }
 
+  function visibilityChange(board, history, obs) {
+    const group = add(board, "fieldset", undefined, "visibility-change");
+    add(group, "legend", "Observed visibility change");
+    const options = add(group, "div");
+    const result = add(group, "output");
+
+    function compare(hours) {
+      const at = Date.parse(obs.issue) - hours * 3600000;
+      const prior = history.find(row => Date.parse(row?.issue) === at);
+      const when = stamp(new Date(at).toISOString());
+      result.replaceChildren();
+      if (!Number.isFinite(prior?.metres)) {
+        add(result, "b", "No report");
+        add(result, "span", when);
+        return;
+      }
+      const delta = obs.metres - prior.metres;
+      const bounded = obs.low || obs.high || prior.low || prior.high;
+      const change = bounded ? "Exact change unavailable" : delta === 0 ? "Unchanged" :
+        (delta > 0 ? "Up " : "Down ") + Math.abs(delta).toLocaleString("en-GB") + " m";
+      add(result, "b", change);
+      add(result, "span", observedMetres(prior) + " · " + when);
+    }
+
+    for (const hours of [1, 2, 3]) {
+      const label = add(options, "label");
+      const radio = add(label, "input", undefined, "sr");
+      radio.type = "radio";
+      radio.name = "visibility-hours";
+      radio.checked = hours === 1;
+      radio.addEventListener("change", () => compare(hours));
+      add(label, "span", hours + " h earlier");
+    }
+    compare(1);
+  }
+
   function latest(card, issues) {
     const record = issues.at(-1);
     const d = record.decision;
     const issue = Date.parse(record.issue_utc);
     const target = Date.parse(record.target_utc);
     const obs = record.inputs.history.find(row => row?.issue === record.issue_utc);
-    const visibility = !Number.isFinite(obs?.metres) ? "Unavailable" :
-      metres({ target_low: obs.low, target_high: obs.high, target_metres: obs.metres });
+    const visibility = Number.isFinite(obs?.metres) ? observedMetres(obs) : "Unavailable";
     const traces = d.cedar?.traces || [];
     const last = issues.findLast(r => r.decision.released);
 
@@ -143,6 +179,7 @@
         if (!last) add(card, "p", "No previous release.");
         else add(card, "p", "Last released issue · " + stamp(last.issue_utc));
       }
+      if (!expired && Number.isFinite(obs?.metres)) visibilityChange(board, record.inputs.history, obs);
       add(card, "p", (stale ? "Stale data" : expired ? "Past target" : "Within forecast window") + " · retrieved " + stamp(record.source.retrieved_utc) + " · " + resultText(record));
       if (!stale) setTimeout(refresh, (expired ? issue + STALE_AFTER + 1 : target) - now);
     }

@@ -202,6 +202,62 @@ def test_open_tab_expires_at_target_then_goes_stale(browser, site):
         page.close()
 
 
+@pytest.mark.parametrize("width", [1366, 375])
+def test_visibility_change_uses_issue_history_and_leaves_release_alone(browser, site, width):
+    url, ledger, fixtures = site
+    shutil.copyfile(fixtures / "delayed.json", ledger)
+    page = browser.new_page(viewport={"width": width, "height": 860}, has_touch=width == 375)
+    try:
+        page.clock.set_fixed_time(FIXTURE_NOW)
+        page.goto(url)
+        group = page.get_by_role("group", name="Observed visibility change")
+        expect(group).to_be_visible(timeout=2000)
+        result = group.get_by_role("status")
+        expect(result).to_contain_text("Down 50 m")
+        expect(result).to_contain_text("650 m · 20 Dec, 03:30 IST")
+        group.get_by_role("radio", checked=True).press("ArrowRight")
+        expect(result).to_contain_text("Down 200 m")
+        expect(result).to_contain_text("800 m · 20 Dec, 02:30 IST")
+        choice = group.get_by_text("3 h earlier")
+        if width == 375:
+            choice.tap()
+        else:
+            choice.click()
+        expect(result).to_contain_text("Down 600 m")
+        expect(result).to_contain_text("1,200 m · 20 Dec, 01:30 IST")
+        for value in ("32.5%", "No alert", "34.9%", "ValidatedRelease", "EligibleIssue"):
+            expect(page.locator("#today-latest")).to_contain_text(value)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    finally:
+        page.close()
+
+
+def test_visibility_change_respects_missing_and_bounded_reports(browser, site):
+    url, ledger, fixtures = site
+    page = browser.new_page()
+    try:
+        page.clock.set_fixed_time(FIXTURE_NOW)
+        group = page.get_by_role("group", name="Observed visibility change")
+        result = group.get_by_role("status")
+        shutil.copyfile(fixtures / "withheld.json", ledger)
+        page.goto(url)
+        expect(result).to_contain_text("Down 50 m", timeout=2000)
+        group.get_by_text("3 h earlier").click()
+        expect(result).to_contain_text("No report")
+        expect(result).to_contain_text("01:30 IST")
+        expect(result).not_to_contain_text("Down")
+        expect(page.locator("#today-latest")).not_to_contain_text("%")
+        shutil.copyfile(fixtures / "limits.json", ledger)
+        page.reload()
+        expect(result).to_contain_text("Unchanged")
+        for hours, bound in [(2, "10 km or more"), (3, "below 50 m")]:
+            group.get_by_text(f"{hours} h earlier").click()
+            expect(result).to_contain_text(bound)
+            expect(result).to_contain_text("Exact change unavailable")
+    finally:
+        page.close()
+
+
 def test_failed_source_is_not_a_cedar_denial(browser, site):
     url, ledger, fixtures = site
     shutil.copyfile(fixtures / "pipeline.json", ledger)
@@ -215,6 +271,7 @@ def test_failed_source_is_not_a_cedar_denial(browser, site):
         for value in ("Pipeline", "Chance of visibility below 500 m", "Unavailable", "No previous release", "2 h"):
             assert value in text
         assert "Denied" not in text and "%" not in text
+        expect(card.get_by_role("radio")).to_have_count(0)
     finally:
         page.close()
 

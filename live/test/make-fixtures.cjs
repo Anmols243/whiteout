@@ -38,6 +38,8 @@ async function build() {
   write("stale", history);                                        // newest entry 2 days old
   const released = (await run(history, today, { frozen, fetchText: source(fog(today)), nowMs: today + 40 * 60000 })).ledger;
   write("released", released);
+  const limits = ["0000", "9999", "0600", "0600"].map((vis, i) => line(today - (3 - i) * HOUR, vis));
+  write("limits", (await run(null, today, { frozen, fetchText: source(limits), nowMs: now })).ledger);
   write("pipeline", (await run(null, today, {
     frozen, fetchText: async () => { throw new Error("offline"); }, nowMs: today + 40 * 60000,
   })).ledger);
