@@ -20,14 +20,19 @@
         document.querySelector('meta[name="theme-color"]').content = theme === "dark" ? "#0b0c0e" : "#f1f5f6";
         toggle?.setAttribute("aria-pressed", String(theme === "dark"));
       }
+      function choose(theme) {
+        if (theme !== "light" && theme !== "dark") return;
+        choice = theme;
+        try { localStorage.setItem(storageKey, choice); } catch { /* Keep the choice for this page. */ }
+        applyTheme();
+      }
       applyTheme();
+      document.addEventListener("whiteout:theme", event => choose(event.detail));
       document.addEventListener("DOMContentLoaded", () => {
         toggle = document.getElementById("theme-toggle");
         applyTheme();
         toggle.addEventListener("click", () => {
-          choice = root.dataset.theme === "dark" ? "light" : "dark";
-          try { localStorage.setItem(storageKey, choice); } catch { /* Keep the choice for this page. */ }
-          applyTheme();
+          choose(root.dataset.theme === "dark" ? "light" : "dark");
         });
         toggle.hidden = false;
       });
@@ -40,6 +45,7 @@
   <script defer src="replay.js"></script>
   <script defer src="motion.js"></script>
   <script defer src="view.js"></script>
+  <script defer src="daylight-dial.js"></script>
 </head>
 <body data-state="loading">
   <div class="fog" aria-hidden="true">
@@ -62,7 +68,10 @@
     </strong>
     <span class="station"><b>VIDP</b> Delhi IGI</span>
     <span class="clock" aria-hidden="true"><span class="flap" id="clock">--:--</span><small>IST</small></span>
-    <button type="button" id="theme-toggle" aria-pressed="false" hidden>Dark mode</button>
+    <div class="theme-control">
+      <button type="button" id="theme-toggle" aria-pressed="false" hidden>Dark mode</button>
+      <div id="theme-dial"></div>
+    </div>
     <p class="notice">Experimental research only. No operational, travel or flight use. Check official sources for travel decisions.</p>
   </header>
   <main>

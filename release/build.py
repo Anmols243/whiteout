@@ -38,9 +38,9 @@ ISSUES = {
     "abstention": "2025120100",
 }
 ALLOWLIST = frozenset({
-    "index.html", "style.css", "release.css", "view.js", "replay.js", "live.js",
+    "index.html", "style.css", "release.css", "view.js", "replay.js", "live.js", "daylight-dial.js",
     "cedar.js", "cedar-worker.js", "manifest.json", "licenses/Cedar-Attribution.txt",
-    "licenses/Whiteout-MIT.txt", *PINNED_ASSETS,
+    "licenses/Whiteout-MIT.txt", "licenses/React-MIT.txt", *PINNED_ASSETS,
     *(f"{folder}/{name}.json" for folder in ("issues", "truth") for name in ISSUES.values()),
 })
 
@@ -226,7 +226,8 @@ def assets():
         "release.css": overlay("release.css").encode(),
         "licenses/Cedar-Attribution.txt": (RELEASE / "vendor/NOTICE.txt").read_text(encoding="utf-8").encode(),
         "licenses/Whiteout-MIT.txt": (ROOT / "LICENSE").read_text(encoding="utf-8").encode(),
-        **{name: web(name).encode() for name in ("cedar.js", "cedar-worker.js", "style.css", "live.js")},
+        "licenses/React-MIT.txt": (RELEASE / "vendor/React-MIT.txt").read_text(encoding="utf-8").encode(),
+        **{name: web(name).encode() for name in ("cedar.js", "cedar-worker.js", "style.css", "live.js", "daylight-dial.js")},
     })
     verify_names(payloads.keys())
     return payloads
