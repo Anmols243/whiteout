@@ -53,19 +53,18 @@ h2 { font: 700 1.25rem/1.2 var(--font-display); letter-spacing: .1em; text-trans
 .station b { color: var(--ink); font-family: var(--font-data); margin-right: .3rem }
 .clock { margin-left: auto; display: flex; align-items: flex-end; gap: .3rem; font: 700 clamp(2rem, 5vw, 3.4rem)/1 var(--font-data) }
 .clock small { font-size: .75rem; color: var(--mist); letter-spacing: .1em }
-.notice { flex-basis: 100%; text-transform: uppercase; letter-spacing: .08em; font-size: .72rem; color: var(--mist) }
+.notice { flex-basis: 100%; font-size: .95rem; color: var(--mist) }
 .flap { display: inline-flex; perspective: 400px }
 .flap .word { display: inline-flex; perspective: 400px }
 .flap .tile { display: inline-block; white-space: pre; min-width: .7em; text-align: center; background: var(--tile); border-bottom: 1px solid var(--tile-edge); margin-right: 2px; padding: 0 .06em; position: relative }
 .flap .tile::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--tile-edge) }
-.metar { padding: .5rem 0 1rem; font: 700 clamp(.8rem, 2vw, 1.5rem)/1.5 var(--font-data); border-bottom: 3px solid var(--ink); overflow: hidden; white-space: nowrap }
 h1 { margin: 1.4rem 0 1.2rem; font: 700 clamp(1.15rem, 2.2vw, 1.7rem)/1.2 var(--font-display); text-transform: uppercase; letter-spacing: .03em; text-wrap: balance; max-width: 40ch }
 #error { color: var(--ink); border: 1px solid var(--amber); padding: .6rem .8rem; margin-bottom: 1rem }
 
 /* board layout */
 #instrument { display: grid; gap: 1.2rem var(--gap); grid-template-columns: 290px minmax(0, 1fr) 340px;
-  grid-template-areas: "scenes chart decision" "story chart decision" "gates gates gates" "controls controls controls" }
-.scenes { grid-area: scenes } .story { grid-area: story } .chart { grid-area: chart } .decision { grid-area: decision } .gates { grid-area: gates } .controls { grid-area: controls }
+  grid-template-areas: "scenes chart decision" "gates gates gates" "controls controls controls" }
+.scenes { grid-area: scenes } .chart { grid-area: chart } .decision { grid-area: decision } .gates { grid-area: gates } .controls { grid-area: controls }
 section { min-width: 0 }
 
 /* scenes as board rows */
@@ -76,21 +75,16 @@ section { min-width: 0 }
 .scenes [aria-pressed="true"] small { color: var(--night) }
 .scenes a { padding: .8rem .35rem; text-transform: uppercase; letter-spacing: .06em; font-size: .78rem }
 
-/* story strip */
-.story { align-self: end; display: grid; counter-reset: step }
-.story li { counter-increment: step; border-left: 4px solid var(--faint); padding: .35rem .6rem; font-size: .72rem; color: var(--mist); text-transform: uppercase; letter-spacing: .05em; transition: border-color var(--dur-micro) }
-.story li b { color: var(--ink); margin-right: .3rem }
-.story li b::before { content: counter(step) " "; font-family: var(--font-data); color: var(--mist) }
-.story li[data-status="current"] { border-left-color: var(--accent); color: var(--ink) }
-.story li[data-status="done"] { border-left-color: var(--line) }
-
+#evidence { margin: 2rem 0 1rem }
+.observed-label { margin-top: .6rem; color: var(--mist); border-top: 1px solid var(--line); padding-top: .8rem }
+#model { font-weight: 700 }
 /* chart */
 .chart-head { display: flex; justify-content: space-between; align-items: end; gap: .4rem 1rem; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: .4rem }
 .chart-head h2 { border: 0; padding: 0 }
 .when { color: var(--mist); font-size: .85rem }
 #reading { font: 700 2.2rem/1 var(--font-data); color: var(--ink); margin-right: .4rem }
 #stage { display: inline-block; margin-top: .7rem; padding: .25rem .5rem; background: var(--tile); font: 700 .72rem/1.2 var(--font-data); letter-spacing: .12em; text-transform: uppercase; color: var(--ink) }
-body[data-state="revealed"] #stage { color: var(--accent) }
+body[data-state="compared"] #stage { color: var(--accent) }
 #plot { display: block; width: 100%; height: clamp(250px, 40vh, 400px); margin-top: .4rem; overflow: visible }
 #plot text, #calplot text { font: 11px var(--font-data); fill: var(--mist) }
 #plot .grid, #calplot .grid { stroke: var(--faint) }
@@ -105,9 +99,7 @@ body[data-state="revealed"] #stage { color: var(--accent) }
 #plot .scrub circle { fill: none; stroke: var(--ink); stroke-width: 2 }
 #plot .scrub rect { fill: var(--night); stroke: var(--line) }
 #plot .scrub text { fill: var(--ink); font-weight: 700 }
-#plot.is-scrubbing .dot-label, #plot.is-scrubbing .veil-label { visibility: hidden }
-#plot .hatch { stroke: var(--hatch); stroke-width: 2 }
-#plot .veil-label { fill: var(--ink); font-weight: 700 }
+#plot.is-scrubbing .dot-label { visibility: hidden }
 #plot .observed { fill: none; stroke: var(--sea); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round }
 #plot .dot { fill: var(--night); stroke: var(--sea); stroke-width: 2 }
 #plot .dot-now { fill: var(--sea) }
@@ -123,15 +115,13 @@ body[data-state="revealed"] #stage { color: var(--accent) }
 .key li::before { content: ""; width: 18px; height: 10px }
 .key-obs::before { border-top: 3px solid var(--sea) }
 .key-thr::before { border-top: 2px dashed var(--amber) }
-.key-fut::before { border: 1px solid var(--line); background: linear-gradient(135deg, transparent 44%, var(--mist) 44% 56%, transparent 56%) }
-.key-fut[data-revealed]::before { background: var(--ink); border-radius: 50%; width: 10px }
+.key .key-fut::before { background: var(--ink); border-radius: 50%; width: 10px }
 
 /* decision rail */
 .decision { display: flex; flex-direction: column; gap: .8rem }
 .board-head { display: flex; justify-content: space-between; align-items: end; gap: .5rem }
 .decision .board-head { border-bottom: 1px solid var(--line) }
 .decision .board-head h2 { border: 0 }
-#reset { min-height: 36px; padding: .2rem .5rem; border-color: var(--faint); font-size: .72rem }
 #target { font: 700 1rem var(--font-data) }
 .outcome { display: grid; gap: .55rem; perspective: 600px }
 #verdict { font: 700 2.1rem/1 var(--font-data); display: inline-block; transform-origin: 50% 50% }
@@ -147,25 +137,6 @@ body[data-release="allowed"] .meter { display: block }
 #actual { font: 700 1.6rem/1.1 var(--font-data); display: inline-block; transform-origin: 50% 50% }
 #actual:empty { display: none }
 body[data-low="true"] #actual { color: var(--danger) }
-.scores { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem }
-.scores div { border-top: 1px solid var(--faint); padding-top: .35rem }
-.scores dt { font-size: .75rem; color: var(--mist); text-transform: uppercase; letter-spacing: .1em }
-.scores dd { font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: .85rem }
-.dock { display: grid; gap: .5rem; margin-top: auto }
-.ask { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--mist) }
-.call { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem }
-.call button { font-size: .75rem; padding: .5rem }
-.call [aria-checked="true"] { background: var(--ink); color: var(--night); border-color: var(--ink) }
-body:not([data-state="ready"]) .call button { pointer-events: none }
-body[data-state="committed"] .call [aria-checked="false"], body[data-state="revealed"] .call [aria-checked="false"] { opacity: .55 }
-#action { position: relative; overflow: hidden; width: 100%; min-height: 54px; border: 0; background: var(--accent); color: var(--on-accent); font-weight: 700; user-select: none; -webkit-user-select: none }
-#action:hover:enabled { background: #a2efb4 }
-#action:disabled { background: var(--faint); color: var(--mist); opacity: 1 }
-#action[aria-busy="true"] { cursor: progress }
-.action-fill { position: absolute; inset: 0; background: var(--ink); transform-origin: left; transform: scaleX(0) }
-#action-label { position: relative }
-.dock-hint { font: 11px var(--font-data); color: var(--mist); text-align: center }
-
 /* Cedar rules as board rows */
 .gates { display: grid; gap: .5rem; perspective: 600px }
 #policy { display: grid }
@@ -224,7 +195,6 @@ footer { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--line)
 .taxi-vis { position: absolute; transform: translateY(-50%); display: grid; justify-items: start; gap: .5rem; padding: .8rem 1rem; background: var(--tile); border: 1px solid var(--faint); white-space: nowrap }
 .taxi-vis small { font: 700 .75rem/1 var(--font-display); letter-spacing: .12em; text-transform: uppercase; color: var(--mist) }
 .taxi-vis b { font: 700 clamp(1.2rem, 3vmin, 2rem)/1 var(--font-data); color: var(--ink) }
-.taxi-vis.is-sealed b { color: var(--mist) }
 .taxi-vis.is-low b { color: var(--danger) }
 /* the runway signs are decorative; the same facts ride along each step for screen readers */
 .taxi-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
@@ -258,26 +228,21 @@ footer { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--line)
 }
 
 @media (max-width: 1100px) {
-  #instrument { grid-template-columns: minmax(0, 1fr) 320px; grid-template-areas: "scenes scenes" "chart decision" "story decision" "gates gates" "controls controls" }
+  #instrument { grid-template-columns: minmax(0, 1fr) 320px; grid-template-areas: "scenes scenes" "chart decision" "gates gates" "controls controls" }
   .scenes { flex-direction: row; flex-wrap: wrap; align-items: stretch }
   .scenes button { flex: 1 1 40%; border: 1px solid var(--faint) }
 }
 @media (max-width: 760px) {
-  body { padding-bottom: calc(var(--dock-h, 10.5rem) + 1rem) }
-  html { scroll-padding-bottom: calc(var(--dock-h, 10.5rem) + .5rem) }
-  .clock { font-size: 1.6rem }
-  .metar { font-size: .82rem; white-space: normal } .metar .flap { flex-wrap: wrap; row-gap: 3px }
-  #instrument { grid-template-columns: minmax(0, 1fr); grid-template-areas: "scenes" "chart" "decision" "gates" "story" "controls" }
+  .mast { align-items: center; gap: .55rem .7rem }
+  .station { font-size: .8rem }
+  .clock { font-size: 1.35rem }
+  .notice { font-size: .875rem }
+  #instrument { grid-template-columns: minmax(0, 1fr); grid-template-areas: "scenes" "chart" "decision" "gates" "controls" }
   .scenes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; border-top: 0 }
   .scenes button { grid-template-columns: 1fr; row-gap: .15rem; padding: .6rem .7rem }
   .scenes a { grid-column: 1 / -1; justify-self: start }
   #plot { height: 210px }
   #verdict { font-size: 1.7rem }
-  /* the commit action lives in the thumb zone */
-  .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; padding: .6rem .8rem calc(.6rem + env(safe-area-inset-bottom)); background: var(--night); border-top: 1px solid var(--line) }
-  body:not([data-state="ready"]) .dock .ask, body:not([data-state="ready"]) .dock .call { display: none }
-  .controls { grid-template-columns: 1fr }
-  table { white-space: normal }
 }
 /* section rail: short ticks on the right edge, wide screens only (phones keep the edge clear) */
 .rail { display: none; position: fixed; right: 4px; top: 50%; transform: translateY(-50%); z-index: 6; flex-direction: column }

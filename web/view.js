@@ -18,9 +18,6 @@
   // Motion layer. Every animation goes through here and nothing animates
   // when the reader asks for reduced motion: final states land instantly.
   const still = matchMedia("(prefers-reduced-motion: reduce)");
-  // The phone dock is fixed; publish its height so the page can clear it.
-  const dock = document.querySelector(".dock");
-  if (dock) new ResizeObserver(() => document.documentElement.style.setProperty("--dock-h", dock.offsetHeight + "px")).observe(dock);
   const engine = () => (!still.matches && window.Motion) || null;
   const ease = [.16, 1, .3, 1];
   const motion = {
@@ -36,30 +33,19 @@
       }));
       if (m) m.animate(node.querySelectorAll(".tile"), { rotateX: [-90, 0], opacity: [0, 1] }, { duration: .32, delay: m.stagger(.018), ease });
     },
-    flip(node) { const m = engine(); if (m) m.animate(node, { rotateX: [-90, 0], opacity: [0, 1] }, { duration: .34, ease }); },
     rows(nodes) { const m = engine(); if (m && nodes.length) m.animate(nodes, { rotateX: [90, 0], opacity: [0, 1] }, { duration: .34, delay: m.stagger(.14), ease }); },
     meter(fill, value) {
       fill.style.transform = "scaleX(" + value + ")";
       const m = engine();
       if (m) m.animate(fill, { scaleX: [0, value] }, { type: "spring", bounce: 0, duration: .8 });
     },
-    draw(path) {
-      const m = engine();
-      if (!m) return;
-      const length = path.getTotalLength();
-      path.style.strokeDasharray = length;
-      m.animate(path, { strokeDashoffset: [length, 0] }, { duration: 1.1, ease })
-        .then(() => { path.style.strokeDasharray = path.style.strokeDashoffset = ""; });
-    },
-    lift(veil, mark) {
-      const m = engine();
-      if (!m) { veil?.remove(); return; }
-      if (veil) m.animate(veil, { clipPath: ["inset(0 0 0 0)", "inset(0 0 0 100%)"] }, { duration: .65, ease }).then(() => veil.remove());
-      if (mark) m.animate(mark, { opacity: [0, 1], scale: [.4, 1] }, { duration: .4, delay: .45, ease });
-    },
-    hold(fill, ms) { const m = engine(); return m ? m.animate(fill, { scaleX: [0, 1] }, { duration: ms / 1000, ease: "linear" }) : null; },
-    release(fill) { const m = engine(); if (m) m.animate(fill, { scaleX: 0 }, { duration: .16 }); else fill.style.transform = ""; },
   };
+  function updateClock() {
+    const now = Date.now();
+    motion.flap(el("clock"), time.format(now));
+    setTimeout(updateClock, 60000 - now % 60000);
+  }
+  updateClock();
 
   // Ambient fog. The hue of the turbulence turns continuously, which makes the
   // displacement drift. Reduced motion keeps the same fog, standing still.
@@ -136,28 +122,27 @@
       });
       fill();
     }
-    // Live replay facts for each station. The future stays sealed until the reader reveals it.
+    // The runway follows the selected archive case only.
     function fill() {
       if (!data || !vis) return;
-      const { history, actual, call, ticket, outcome } = data;
+      const { history, actual, ticket, outcome } = data;
       const last = history?.[history.length - 1];
       const end = last ? time.format(Date.parse(last.issue) + 2 * H) : "";
       const p = ticket?.decision.probability;
-      const shown = actual ? metres(actual) : end ? "Sealed" : "Loading";
+      const shown = actual ? metres(actual) : "Loading";
       const low = !!actual && actual.metres !== null && actual.metres < 500;
       const facts = [
         history ? history.map(h => [time.format(Date.parse(h.issue)), metres(h)]) : [["Reports", "Loading"]],
-        [["You", call === "yes" ? "Below 500 m" : call === "no" ? "500 m or more" : "No call yet"],
-          ["Model", !ticket ? "Sealed" : p === null ? "Withheld" : percent(p) + "% risk"]],
-        ticket?.policy ? ticket.policy.traces.map(t => [t.action, t.decision]) : [["Cedar", ticket ? "No trace" : "Checks on commit"]],
-        outcome ? [["You", outcome.you], ["Model", outcome.model]] : [["You", "Sealed"], ["Model", "Sealed"]],
+        [["Model", !ticket ? "Checking" : p === null ? "Withheld" : percent(p) + "% risk"]],
+        ticket?.policy ? ticket.policy.traces.map(t => [t.action, t.decision]) : [["Cedar", ticket ? "No trace" : "Checking"]],
+        [["Result", outcome || "Checking"]],
       ];
       plates.forEach((plate, i) => plate.replaceChildren(...facts[i].flatMap(([k, v]) => {
         const dd = Object.assign(document.createElement("dd"), { textContent: v });
         return [Object.assign(document.createElement("dt"), { textContent: k }), dd];
       })));
       steps.forEach((step, i) => {
-        if (i === 3) facts[3] = [["Actual " + end, actual ? metres(actual) : "Sealed"], ...(outcome ? facts[3] : [])];
+        if (i === 3) facts[3] = [["Actual " + end, shown], ...(outcome ? facts[3] : [])];
         const live = step.querySelector(".taxi-live") || step.appendChild(Object.assign(document.createElement("span"), { className: "taxi-live" }));
         live.replaceChildren(...facts[i].flatMap(([k, v], n) => {
           const value = Object.assign(document.createElement("b"), { textContent: v, className: i === 3 && n === 0 && low ? "is-low" : "" });
@@ -167,7 +152,6 @@
       vis.firstChild.textContent = end ? "Actual " + end + " IST" : "Actual";
       vis.lastChild.textContent = shown;
       vis.classList.toggle("is-low", low);
-      vis.classList.toggle("is-sealed", !actual);
     }
     function draw(p) {
       const w = stage.clientWidth, h = stage.clientHeight;
@@ -215,7 +199,7 @@
   // Section rail: one short tick per section on the right edge. The current section's tick is
   // longer; hover or focus names it; a press jumps there.
   function sectionRail() {
-    const stops = [[".mast", "replay", "Replay"], [".gates", "gates", "Cedar gates"], ["#taxi", "taxi", "Runway"], ["#how", "how", "How it is built"],
+    const stops = [[".mast", "top", "Latest"], ["#what-if", "what-if", "Archived hours"], ["#evidence", "evidence", "Evidence"], [".gates", "gates", "Cedar gates"], ["#taxi", "taxi", "Runway"], ["#how", "how", "How it is built"],
       ["#comparison", "comparison", "Results"], [".calib", "calibration", "Calibration"], ["footer", "sources", "Sources"]]
       .map(([selector, id, name]) => ({ node: document.querySelector(selector), id, name }))
       .filter(stop => stop.node);
@@ -251,8 +235,7 @@
 
   // Keep the horizon empty between the last input and the exact target.
   // A line across the gap would imply an observation at the intermediate hour.
-  // Chart scrubber: arrow keys or the pointer step through the known readings and the revealed
-  // actual. The sealed future is never in the list, so scrubbing cannot leak it.
+  // Arrow keys and the pointer step through the observed readings.
   const cursor = { points: [], at: -1, on: false, box: null };
   function drawScrub() {
     const svg = el("plot"), point = cursor.points[cursor.at];
@@ -292,7 +275,7 @@
     if (!width || !history) return;
     svg.replaceChildren();
     const compact = width < 520;
-    const left = compact ? 40 : 54, right = width - (compact ? 12 : 20), top = 16, bottom = height - 28;
+    const left = compact ? 40 : 54, right = width - 20, top = 16, bottom = height - 28;
     const last = history.length - 1;
     const start = Date.parse(history[0].issue), issue = Date.parse(history[last].issue), end = issue + 2 * H;
     const x = ms => left + (right - left) * (ms - start) / (end - start);
@@ -308,8 +291,6 @@
     function label(px, py, content, cls, anchor = "middle", parent = svg) {
       node("text", { x: px, y: py, class: cls, "text-anchor": anchor }, parent).textContent = content;
     }
-    const pattern = node("pattern", { id: "veil", width: 7, height: 7, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, node("defs", {}));
-    node("line", { x1: 0, y1: 0, x2: 0, y2: 7, class: "hatch" }, pattern);
     node("rect", { x: left, y: y(500), width: right - left, height: bottom - y(500), class: "band" });
     const step = ceiling > 2000 ? 1000 : 500;
     for (let m = 0; m <= ceiling; m += step) {
@@ -323,18 +304,13 @@
       }
     }
     const issueX = x(issue), endX = x(end);
-    const veil = !actual || fresh ? node("rect", { x: issueX, y: top, width: right - issueX, height: bottom - top, fill: "url(#veil)", class: "veil" }) : null;
-    // A high last reading puts its value label at the top of the veil, so the seal note drops to the floor.
-    const lastY = history[last].metres === null ? bottom : y(history[last].metres);
-    if (!actual) label((issueX + right) / 2, lastY < top + 40 ? bottom - 10 : top + 16, "Sealed until " + time.format(end), "veil-label");
     node("line", { x1: left, x2: right, y1: y(500), y2: y(500), class: "threshold" });
     label(left + 6, y(500) - 7, "500 m", "tick-thr", "start");
     node("line", { x1: issueX, x2: issueX, y1: top, y2: bottom, class: "now" });
     node("line", { x1: endX, x2: endX, y1: top, y2: bottom, class: "target" });
     let segment = [];
-    const lines = [];
     function finishLine() {
-      if (segment.length > 1) lines.push(node("path", { d: "M" + segment.map(p => p.join(",")).join(" L"), class: "observed" }));
+      if (segment.length > 1) node("path", { d: "M" + segment.map(p => p.join(",")).join(" L"), class: "observed" });
       segment = [];
     }
     history.forEach(point => {
@@ -349,10 +325,9 @@
       node("title", {}, mark).textContent = time.format(Date.parse(point.issue)) + " IST, " + metres(point);
       if (i === last) label(px + 9, y(point.metres) - 9, metres(point), "dot-label", "start");
     });
-    let mark = null;
     if (actual && actual.metres !== null) {
       const low = actual.metres < 500;
-      mark = node("g", { class: low ? "actual is-low" : "actual" });
+      const mark = node("g", { class: low ? "actual is-low" : "actual" });
       node("line", { x1: endX, x2: endX, y1: y(500), y2: y(actual.metres), class: "stem" }, mark);
       node("circle", { cx: endX, cy: y(actual.metres), r: 7, class: "hit" }, mark);
       label(endX - 11, !low ? y(actual.metres) - 12 : y(actual.metres) + 24 < bottom ? y(actual.metres) + 18 : y(500) - 8, metres(actual) + " at " + time.format(end), "dot-label", "end", mark);
@@ -365,14 +340,12 @@
       const at = Date.parse(p.issue);
       return { x: x(at), y: y(p.metres), label: time.format(at) + " · " + metres(p), text: stamp(at) + ", " + metres(p) };
     });
-    // A new hour starts at its issue reading; a reveal keeps the reader's place.
+    // Start on the target reading and preserve the selected point on resize.
     if (fresh || before !== cursor.points.length || cursor.at < 0) cursor.at = Math.max(0, known.indexOf(history[last]));
     if (fresh && actual) cursor.at = cursor.points.length - 1;
     scrubTo(cursor.at);
     const points = actual ? [...history, actual] : history;
     text("description", points.map(p => stamp(Date.parse(p.issue)) + " " + metres(p)).join(". "));
-    if (fresh && !actual) lines.forEach(motion.draw);
-    if (fresh && actual) motion.lift(veil, mark);
   }
 
   function calibration() {
@@ -436,7 +409,10 @@
 
   function showPolicy(ticket, scene, saved) {
     const policy = ticket.policy;
-    if (!policy) return;
+    if (!policy) {
+      text("gates-wait", "Cedar authorization unavailable. Forecast withheld.");
+      return;
+    }
     const output = el("policy");
     output.hidden = false;
     el("gates-wait").hidden = true;
@@ -498,7 +474,7 @@
       answer.textContent = issue ? "Checking Cedar…" : "Choose an issue hour";
       if (!issue) return;
       try {
-        // Use an isolated replay session so inspecting a forecast cannot unlock the main replay.
+        // Use an isolated replay session so inspecting a forecast cannot switch the evidence panel.
         session ??= WhiteoutReplay.open().catch(error => { session = null; throw error; });
         const replay = await session;
         if (version !== revision) return;
@@ -537,12 +513,12 @@
     const notes = saved ? {
       hero: "Featured winter night. Cedar checks the saved forecast before release.",
       random: "Seeded random day from the saved winter, selected by date hash.",
-      worst: "Review case from the saved winter. Reveal the reading to see why it was selected.",
+      worst: "Worst issued miss in the saved winter.",
       abstention: "Four consecutive hourly readings are required. A gap can lead Cedar to withhold the forecast.",
     } : {
       hero: "A night from the tuning winter. Only observations through the issue time enter the model.",
       random: "A reproducible random day from the tuning winter, selected by date hash.",
-      worst: "A case from the tuning winter. Reveal the reading to see why this hour was selected.",
+      worst: "Worst miss from the tuning winter.",
       abstention: "A tuning case where the model could not issue a forecast.",
     };
     if (saved) el("random").firstChild.textContent = "Seeded random day";
@@ -558,9 +534,7 @@
       }
       dates.get(slot.date).push(slot);
     }
-    let history, actual, active, scene, call = null, issued = null, revision = 0, ticketNow = null;
-    const syncRunway = () => runway?.feed({ history, actual, call, ticket: ticketNow,
-      outcome: document.body.dataset.state === "revealed" ? { you: el("you").textContent, model: el("model").textContent } : null });
+    let history, actual, active, revision = 0;
     new ResizeObserver(() => { plot(history, actual); calibration(); }).observe(document.body);
     const chart = el("plot");
     chart.setAttribute("role", "slider");
@@ -584,22 +558,6 @@
     });
     chart.addEventListener("pointerleave", () => { if (document.activeElement !== chart) { cursor.on = false; drawScrub(); } });
 
-    function setState(state) {
-      document.body.dataset.state = state;
-      if (state === "loading") ticketNow = null;
-      syncRunway();
-      const order = ["ready", "committed", "gated", "revealed"];
-      const at = state === "committed" ? 2 : order.indexOf(state);
-      document.querySelectorAll(".story li").forEach((item, i) => {
-        item.dataset.status = i < at ? "done" : i === at ? "current" : "next";
-        if (i === at) item.setAttribute("aria-current", "step"); else item.removeAttribute("aria-current");
-      });
-    }
-    function setCall(value) {
-      call = value;
-      syncRunway();
-      for (const button of document.querySelectorAll("[data-call]")) button.setAttribute("aria-checked", String(button.dataset.call === value));
-    }
     function announce(message) {
       text("announce", "");
       requestAnimationFrame(() => text("announce", message));
@@ -608,10 +566,9 @@
     async function seek(slot, selection = "") {
       const version = ++revision;
       active = slot;
-      scene = selection;
       history = actual = null;
-      setCall(null);
-      setState("loading");
+      runway?.feed({});
+      document.body.dataset.state = "loading";
       el("policy").hidden = el("sandbox").hidden = true;
       el("gates-wait").hidden = false;
       el("sandbox").open = false;
@@ -619,13 +576,14 @@
       text("sandbox-result", "");
       text("extra", "");
       el("minimum").value = "";
+      cursor.points = [];
+      cursor.at = -1;
       el("plot").replaceChildren();
+      for (const attr of ["aria-valuenow", "aria-valuetext", "aria-valuemax"]) el("plot").removeAttribute(attr);
       el("receipt").hidden = true;
       el("receipt").open = false;
       el("receipt").querySelector("dl").replaceChildren();
       el("error").hidden = true;
-      el("action").disabled = true;
-      for (const button of document.querySelectorAll("[data-call]")) button.disabled = true;
       el("instrument").removeAttribute("data-issue");
       document.body.removeAttribute("data-release");
       document.body.removeAttribute("data-low");
@@ -633,21 +591,17 @@
       text("reading", "—");
       text("description", "");
       text("stage", "Loading archive…");
-      text("verdict", "Sealed");
-      text("reason", "Commit the forecast before you see the airport reading.");
+      text("verdict", "—");
+      text("reason", "");
       text("actual", "");
-      text("you", "Waiting");
-      text("model", "Waiting");
-      text("action-label", "Commit forecast");
-      text("hint", "Hold to commit, or press Enter");
-      text("keyTarget", "Future hidden");
-      el("keyTarget").removeAttribute("data-revealed");
+      text("model", "");
+      text("gates-wait", "Checking Cedar permissions…");
+      text("keyTarget", "Actual at +2 h");
       const at = Date.parse(slot.issue);
       text("issued", stamp(at));
       text("target", stamp(at + 2 * H));
-      motion.flap(el("clock"), time.format(at));
-      for (const id of Object.keys(scenes)) el(id)?.setAttribute("aria-pressed", String(id === scene));
-      text("context", notes[scene] || "Development archive. Gaps mark missing readings. Times are local to Delhi.");
+      for (const id of Object.keys(scenes)) el(id)?.setAttribute("aria-pressed", String(id === selection));
+      text("context", notes[selection] || "Development archive. Gaps mark missing readings. Times are local to Delhi.");
       if (scrub) {
         const hours = dates.get(slot.date);
         el("day").value = slot.date;
@@ -667,19 +621,37 @@
         const input = await replay.seek(slot.issue);
         if (version !== revision || !input) return;
         history = input.history;
-        plot(history, null, true);
-        const reading = history.at(-1);
-        text("reading", metres(reading));
-        motion.flap(el("metar"), "VIDP " + day.format(at).toUpperCase() + " " + time.format(at) + " IST VIS " +
-          (reading.metres === null ? "////" : String(reading.metres).padStart(4, "0")) + " M");
-        text("stage", "Future hidden");
-        if (slot.missing || selection === "abstention") text("reason", "The earlier hourly reading is missing.");
+        text("reading", metres(history.at(-1)));
         el("instrument").dataset.issue = slot.issue;
-        for (const button of document.querySelectorAll("[data-call]")) button.disabled = false;
-        el("action").disabled = false;
-        setState("ready");
+        const ticket = await replay.commit();
+        if (!ticket || version !== revision) return;
+        const point = await replay.reveal(ticket);
+        if (!point || version !== revision) return;
+        actual = point;
+        const { probability, reason } = ticket.decision;
+        const alert = ticket.decision.alert ?? (probability !== null && Math.round(1000 * probability) >= 349 ? 1 : 0);
+        const missing = actual.metres === null;
+        const low = !missing && actual.metres < 500;
+        document.body.dataset.state = "compared";
+        document.body.dataset.release = probability === null ? "withheld" : "allowed";
+        document.body.dataset.low = String(low);
+        text("verdict", probability === null ? "Withheld" : percent(probability) + "% risk");
+        if (probability !== null) motion.meter(el("meter-fill"), probability);
+        text("reason", reason || (alert === 1
+          ? "Low visibility alert at the fixed cutoff."
+          : "No low visibility alert at the fixed cutoff."));
+        record(ticket);
+        showPolicy(ticket, selection, saved);
+        text("stage", missing ? "Actual unavailable" : "Historical observation");
+        text("actual", missing ? "No exact pair available" : metres(point) + (low ? " · Below 500 m" : " · At or above 500 m"));
+        text("model", missing ? "Unscored" : probability === null ? "Forecast withheld" :
+          alert === 1 ? (low ? "Alert confirmed" : "False alert") : (low ? "Missed low visibility" : "No alert, visibility stayed at or above 500 m"));
+        text("keyTarget", missing ? "No target" : "Actual at +2 h");
+        plot(history, actual, true);
+        runway?.feed({ history, actual, ticket, outcome: el("model").textContent });
+        announce([el("verdict"), el("actual"), el("model")].map(node => node.textContent).join(". "));
       } catch {
-        if (version === revision) fail("This scene could not be verified. Choose another scene or reset.");
+        if (version === revision) fail("This scene could not be verified. Select the case again to retry.");
       }
     }
 
@@ -691,11 +663,6 @@
       el(key).querySelector("small").textContent = day.format(Date.parse(issue));
       el(key).disabled = false;
       el(key).onclick = () => seek(slots.get(issue), key);
-    }
-    el("reset").disabled = false;
-    el("reset").onclick = () => seek(active, scene);
-    for (const button of document.querySelectorAll("[data-call]")) {
-      button.onclick = () => { if (document.body.dataset.state === "ready") setCall(button.dataset.call); };
     }
     if (scrub) {
       for (const id of ["day", "time", "hour"]) el(id).disabled = false;
@@ -727,96 +694,6 @@
         describe(decision.traces[2]) : "Sandbox unavailable. No permission granted.");
     };
 
-    let busy = false;
-    async function advance() {
-      if (busy || el("action").disabled) return;
-      const version = revision;
-      busy = true;
-      el("action").setAttribute("aria-busy", "true");
-      try {
-        if (!replay.receipt) {
-          const ticket = await replay.commit();
-          if (!ticket || version !== revision) return;
-          const { probability, reason } = ticket.decision;
-          const alert = ticket.decision.alert ?? (probability !== null && Math.round(1000 * probability) >= 349 ? 1 : 0);
-          document.body.dataset.release = probability === null ? "withheld" : "allowed";
-          text("verdict", probability === null ? "Withheld" : percent(probability) + "% risk");
-          motion.flip(el("verdict"));
-          if (probability !== null) motion.meter(el("meter-fill"), probability);
-          text("reason", reason || (alert === 1
-            ? "Low visibility alert at the fixed cutoff."
-            : "No low visibility alert at the fixed cutoff."));
-          text("stage", probability === null ? "Abstention committed" : "Forecast committed");
-          record(ticket);
-          ticketNow = ticket;
-          showPolicy(ticket, scene, saved);
-          text("action-label", "Reveal actual");
-          text("hint", "Press to reveal " + time.format(Date.parse(ticket.issue) + 2 * H) + " IST");
-          setState("committed");
-          issued = probability === null ? null : alert;
-          announce((probability === null ? "Forecast withheld by Cedar" : percent(probability) + "% risk, " +
-            (alert === 1 ? "alert" : "no alert")) + ". Your call: " + (call ? (call === "yes" ? "below 500 m." : "500 m or more.") : "none."));
-        } else if (!actual) {
-          const point = await replay.reveal(replay.receipt);
-          if (!point || version !== revision) return;
-          actual = point;
-          const missing = actual.metres === null;
-          const low = !missing && actual.metres < 500;
-          if (scene === "worst" && low) {
-            text("context", saved ? "Worst issued miss in the saved winter. This low reading was unflagged." :
-              "Worst miss from the tuning winter. The model did not flag this low visibility reading.");
-          }
-          document.body.dataset.low = String(low);
-          text("stage", missing ? "Actual unavailable" : "Actual revealed");
-          text("actual", missing ? "No exact pair available" : metres(point) + (low ? " · Below 500 m" : " · At or above 500 m"));
-          motion.flip(el("actual"));
-          text("you", missing ? "Unscored" : !call ? "No call" : (call === "yes") === low ? "Right call" : "Wrong call");
-          text("model", missing ? "Unscored" : issued === null ? "Withheld, no forecast" :
-            issued === 1 ? (low ? "Alert held" : "False alert") : (low ? "Missed: no alert" : "Right: no alert"));
-          text("keyTarget", missing ? "No target" : "Actual at +2 h");
-          el("keyTarget").toggleAttribute("data-revealed", !missing);
-          text("action-label", "Replay this hour");
-          text("hint", "Press to replay");
-          plot(history, actual, true);
-          setState("revealed");
-          announce(el("actual").textContent + ". You: " + el("you").textContent + ". Model: " + el("model").textContent + ".");
-          // On phones the dock is fixed; bring the scored outcome up above it.
-          if (getComputedStyle(el("action").closest(".dock")).position === "fixed") {
-            el("model").scrollIntoView({ block: "nearest", behavior: still.matches ? "auto" : "smooth" });
-          }
-        } else await seek(active, scene);
-      } catch {
-        if (version === revision) fail("The decision could not be verified. Reset this hour to try again.");
-      } finally {
-        busy = false;
-        el("action").removeAttribute("aria-busy");
-      }
-    }
-
-    // Pointer: hold to commit, so the call feels sealed. Keyboard: Enter or Space commits at once.
-    const fill = el("action-fill");
-    let holdTimer = 0, holding = null, held = false;
-    const HOLD = 600;
-    el("action").addEventListener("pointerdown", event => {
-      if (event.button > 0 || el("action").disabled || replay.receipt) return;
-      el("action").setPointerCapture?.(event.pointerId);
-      holding = motion.hold(fill, HOLD);
-      holdTimer = setTimeout(() => { holdTimer = 0; held = true; fill.style.transform = ""; advance(); }, HOLD);
-    });
-    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
-      el("action").addEventListener(type, () => {
-        if (!holdTimer) return;
-        clearTimeout(holdTimer);
-        holdTimer = 0;
-        holding?.stop();
-        motion.release(fill);
-        text("hint", "Keep holding to commit, or press Enter");
-      });
-    }
-    el("action").addEventListener("click", event => {
-      if (held) { held = false; return; }
-      if (event.detail === 0 || replay.receipt) advance();
-    });
     await seek(slots.get(hero), "hero");
     if (saved) setupWhatIf(issues);
     calibration();
@@ -832,7 +709,7 @@
     text("error", message);
     el("error").hidden = false;
     text("stage", "Replay unavailable");
-    el("action").disabled = true;
+    text("gates-wait", "No verified decision available.");
   }
-  start().catch(() => fail("Archive unavailable. Open the local build over HTTP and check its files."));
+  start().catch(() => fail("The archive could not be verified. Reload the page to try again."));
 })();

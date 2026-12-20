@@ -58,7 +58,7 @@ def test_what_if_shows_cedar_decision_for_selected_archived_hour(browser, previe
     page.on("pageerror", lambda error: errors.append(str(error)))
     try:
         page.goto(preview + "/whiteout/")
-        expect(page.locator("#action")).to_be_enabled()
+        expect(page.locator("#hero")).to_be_enabled()
         panel = page.get_by_role("region", name="What if you left at a different hour?")
         picker = panel.get_by_label("Archived issue hour")
         expect(picker).to_be_enabled()
@@ -83,9 +83,9 @@ def test_what_if_shows_cedar_decision_for_selected_archived_hour(browser, previe
 
         picker.select_option("2026-01-07T17:00:00Z")
         expect(panel.locator("#what-if-result")).to_have_text("<0.1%")
-        expect(page.locator("#stage")).to_have_text("Future hidden")
-        expect(page.locator("#actual")).to_be_empty()
-        assert not any("/truth/" in p for p in paths)
+        # The planner must not switch cases or fetch its own target.
+        expect(page.locator("#actual")).to_contain_text("250 m")
+        assert [p for p in paths if "/truth/" in p] == ["/whiteout/truth/2025122818.json"]
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert not errors
     finally:
@@ -158,81 +158,58 @@ def test_packaged_replay(browser, preview, mount, width, tmp_path):
         page.evaluate("window.scrollTo(0, 0)")
         page.screenshot(path=tmp_path / f"{name}.png", full_page=True, animations="disabled")
 
-    def check_hidden():
-        expect(page.locator("#action")).to_have_text("Commit forecast")
-        expect(page.locator("#stage")).to_have_text("Future hidden")
-        expect(page.locator("#actual")).to_be_empty()
-        expect(page.locator("#receipt")).to_be_hidden()
+    expect(page.locator("main > :first-child")).to_have_id("today")
+    expect(page.locator("#today ~ #what-if ~ #instrument")).to_have_count(1)
+    expect(page.locator(".notice")).to_contain_text("No operational")
+    expect(page.locator("[data-call], #action, #reset, #you, .dock, .story")).to_have_count(0)
+    for phrase in ("your call", "commit forecast", "reveal actual", "sealed", "future hidden"):
+        assert phrase not in page.locator("body").inner_text().lower()
 
-    def commit(verdict, decision):
-        seen = truth_requests()
-        page.locator("#action").press("Enter")
-        expect(page.locator("#action")).to_have_text("Reveal actual")
+    def check_case(verdict, decision, actual, filename):
         expect(page.locator("#verdict")).to_have_text(verdict)
         expect(page.locator("#policy")).to_contain_text("Cedar WASM")
         expect(page.locator("#policy")).to_contain_text("ReleaseModel · Allow · ValidatedRelease")
         expect(page.locator("#policy")).to_contain_text(decision)
-        assert truth_requests() == seen
+        expect(page.locator("#actual")).to_contain_text(actual)
+        assert truth_requests()[-1] == preview + mount + "truth/" + filename
 
-    def reveal(value, filename):
-        seen = truth_requests()
-        page.locator("#action").press("Enter")
-        expect(page.locator("#stage")).to_have_text("Actual revealed")
-        expect(page.locator("#actual")).to_contain_text(value)
-        assert truth_requests() == [*seen, preview + mount + "truth/" + filename]
-
-    check_hidden()
+    check_case("60.0% risk", "ShowForecast · Allow · EligibleIssue", "250 m · Below 500 m", "2025122818.json")
     expect(page.locator("#reading")).to_have_text("600 m")
     expect(page.locator("#target")).to_have_text("29 Dec 2025, 01:30 IST")
     expect(page.locator("#plot")).to_have_accessible_name("Visibility history in metres")
-    assert not truth_requests()
-    page.keyboard.press("Tab")
-    expect(page.locator("#hero")).to_be_focused()
-    screenshot("featured-hidden")
-
-    commit("60.0% risk", "ShowForecast · Allow · EligibleIssue")
     expect(page.locator("#reason")).to_have_text("Low visibility alert at the fixed cutoff.")
     expect(page.locator("#policy")).to_contain_text("159")
     expect(page.locator("#target")).to_have_text("29 Dec 2025, 01:30 IST")
-    screenshot("featured-commit")
+    screenshot("featured")
     page.locator("#sandbox summary").press("Enter")
     expect(page.locator("#minimum")).to_have_value("160")
     page.locator("#apply").press("Enter")
     expect(page.locator("#sandbox-result")).to_have_text("ShowForecast · Deny · SandboxSupport")
     expect(page.locator("#verdict")).to_have_text("60.0% risk")
     expect(page.locator("#policy")).to_contain_text("ShowForecast · Allow · EligibleIssue")
-    assert not truth_requests()
-    reveal("250 m · Below 500 m", "2025122818.json")
-    screenshot("sandbox-and-reveal")
+    assert len(truth_requests()) == 1
+    screenshot("sandbox")
 
     page.locator("#abstention").press("Enter")
-    check_hidden()
+    check_case("Withheld", "ShowForecast · Deny · MissingObservation", "1,600 m · At or above 500 m", "2025120100.json")
     expect(page.locator("#description")).to_contain_text("Missing")
-    commit("Withheld", "ShowForecast · Deny · MissingObservation")
-    expect(page.locator("#stage")).to_have_text("Abstention committed")
     expect(page.locator("#sandbox")).to_be_hidden()
     assert "%" not in page.locator("#instrument").inner_text()
     screenshot("abstention")
-    reveal("1,600 m · At or above 500 m", "2025120100.json")
 
     page.locator("#worst").press("Enter")
-    check_hidden()
-    expect(page.locator("#context")).not_to_contain_text("miss")
-    commit("<0.1% risk", "ShowForecast · Allow · EligibleIssue")
+    check_case("<0.1% risk", "ShowForecast · Allow · EligibleIssue", "100 m · Below 500 m", "2026010717.json")
     expect(page.locator("#reason")).to_have_text("No low visibility alert at the fixed cutoff.")
-    expect(page.locator("#context")).not_to_contain_text("miss")
-    reveal("100 m · Below 500 m", "2026010717.json")
     expect(page.locator("#context")).to_contain_text("Worst issued miss")
-    page.locator("#reset").press("Enter")
-    check_hidden()
-    expect(page.locator("#context")).not_to_contain_text("miss")
+    expect(page.locator("#model")).to_contain_text("Miss")
 
     page.locator("#random").press("Enter")
-    check_hidden()
+    check_case("<0.1% risk", "ShowForecast · Allow · EligibleIssue", "1,800 m · At or above 500 m", "2026011918.json")
     expect(page.locator("#issued")).to_have_text("19 Jan 2026, 23:30 IST")
-    commit("<0.1% risk", "ShowForecast · Allow · EligibleIssue")
-    reveal("1,800 m · At or above 500 m", "2026011918.json")
-    page.get_by_role("link", name="Compare results").press("Enter")
+    expect(page.locator("#context")).not_to_contain_text("miss")
+    expect(page.locator("#random")).to_be_focused()
+    assert len(truth_requests()) == 4
+    page.get_by_role("link", name="Compare results", exact=True).press("Enter")
     results = page.locator("#comparison")
     for value in (
         "35.26% Brier skill", "18.90% to 46.48%", "10 of 22", "23.81% to 66.67%", "10 of 40",
@@ -287,7 +264,7 @@ def test_rejects_missing_or_invalid_manifest_digest(browser, preview, field, val
     page.route(preview + "/manifest.json", serve_manifest)
     page.goto(preview + "/")
     expect(page.locator("#stage")).to_have_text("Replay unavailable")
-    expect(page.locator("#action")).to_be_disabled()
+    expect(page.locator("#hero")).to_be_disabled()
     expect(page.locator("#actual")).to_be_empty()
     assert "/model.json" not in paths
     assert not any(path.startswith(("/issues/", "/truth/")) for path in paths)
@@ -308,12 +285,6 @@ def test_tampered_truth_is_never_shown(browser, preview):
 
     page.route(truth_url, serve_changed_truth)
     page.goto(preview + "/")
-    action = page.locator("#action")
-    expect(action).to_be_enabled()
-    action.press("Enter")
-    expect(page.locator("#stage")).to_have_text("Forecast committed")
-    assert not truth_requests
-    action.press("Enter")
     expect(page.locator("#stage")).to_have_text("Actual unavailable")
     expect(page.locator("#actual")).to_have_text("No exact pair available")
     expect(page.locator("#description")).not_to_contain_text("300 m")

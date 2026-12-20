@@ -2,7 +2,7 @@
 
 At 11:30 p.m. IST on 28 December 2025, Delhi IGI reported 600 metres of visibility. Two hours later, it reported 250. Put yourself in the shoes of someone getting ready to leave for the airport. Would you have left earlier if all you had was the first reading and the reports that came before it?
 
-That question became Whiteout, our Winter Hacks 2026 project. In the replay, you see the readings available at the time, make your call, and commit before revealing the observation two hours later. The forecast has one job: estimate the chance that visibility at Delhi IGI will be below 500 metres at that exact hour.
+That question became Whiteout, our Winter Hacks 2026 project. The first thing you see is the latest Delhi airport reading and whether Whiteout issued a forecast. Further down, you can put a past forecast next to the observation two hours later. The forecast has one job: estimate the chance that visibility at Delhi IGI will be below 500 metres at that exact hour.
 
 ## We wrote down the rules before fitting the model
 

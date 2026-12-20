@@ -1,8 +1,8 @@
 # Whiteout
 
-Whiteout is a historical forecasting replay for airport-bound travellers, built by Monolith builders for Winter Hacks 2026. It uses Delhi IGI airport weather reports to estimate the probability that prevailing visibility will be below **500 metres exactly two hours after the issue time**. The site also shows an experimental hourly ledger for the same research question. [Open Whiteout on AWS Amplify Hosting](https://main.d4o47gojm9ds8.amplifyapp.com/)
+Whiteout is an experimental visibility forecast for airport-bound travellers, built by Monolith builders for Winter Hacks 2026. It uses Delhi IGI airport weather reports to estimate the probability that prevailing visibility will be below **500 metres exactly two hours after the issue time**. The latest entry shows the observation, target hour and release decision. When a forecast is withheld, the page identifies the last release without carrying its probability forward. [Open Whiteout on AWS Amplify Hosting](https://main.d4o47gojm9ds8.amplifyapp.com/)
 
-Would I have left earlier for Delhi airport that winter night? Commit a forecast or abstention, inspect the Cedar decision, then reveal the observed outcome. The first replay starts at **23:30 IST on 28 December 2025**, when VIDP reported **600 m**. At **01:30 IST on 29 December**, the two-hour target was **250 m**. Whiteout is for historical research only.
+Choose an archived hour to inspect the Cedar decision, or compare a historical forecast directly with the observed outcome. The featured collapse began at **23:30 IST on 28 December 2025**, when VIDP reported **600 m**. At **01:30 IST on 29 December**, the two-hour target was **250 m**. Whiteout is for research only. Check official sources for travel decisions.
 
 ## Project status
 
@@ -31,7 +31,7 @@ if ($LASTEXITCODE) { throw 'Release extraction failed' }
 uv run --no-project --python 3.12 python -m http.server 8040 --bind 127.0.0.1 --directory (Join-Path $preview.FullName 'site')
 ```
 
-Open [the local preview](http://127.0.0.1:8040/). Choose **Winter night**, click **Commit forecast**, then **Reveal actual**. Try **Abstention**, **Random day**, or **Review case** to see the missing-history refusal, seeded day, and worst issued miss. The full-winter replay and source archive stay in the private research workspace. [Release asset register](docs/ops/RELEASE_ASSETS.md)
+Open [the local preview](http://127.0.0.1:8040/). The local ZIP has no live ledger. Scroll to **Forecast vs observation** for the **Featured collapse**, **Abstention**, **Seeded random day** and **Worst miss**. Each case shows the recorded outcome and runs Cedar in the browser. The full-winter replay and source archive stay in the private research workspace. [Release asset register](docs/ops/RELEASE_ASSETS.md)
 
 ### Test a fresh clone
 

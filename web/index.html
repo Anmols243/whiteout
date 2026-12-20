@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0c0e">
-  <title>Whiteout: Delhi airport visibility replay</title>
+  <title>Whiteout: Delhi airport visibility</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <script defer src="model.js"></script>
@@ -34,28 +34,22 @@
     </strong>
     <span class="station"><b>VIDP</b> Delhi IGI</span>
     <span class="clock" aria-hidden="true"><span class="flap" id="clock">--:--</span><small>IST</small></span>
-    <p class="notice">Historical replay. Not a forecast service. No operational use.</p>
+    <p class="notice">Experimental research only. No operational, travel or flight use. Check official sources for travel decisions.</p>
   </header>
-  <p class="metar" aria-hidden="true"><span class="flap" id="metar">VIDP</span></p>
   <main>
-    <h1>Would you have left earlier for Delhi airport that winter night?</h1>
-    <noscript>Enable JavaScript to run the historical replay.</noscript>
+    <h1>Delhi airport visibility archive</h1>
+    <h2 id="evidence">Forecast vs observation</h2>
+    <noscript>Enable JavaScript to load the ledger and historical evidence.</noscript>
     <p id="error" role="alert" hidden></p>
     <div id="instrument">
-      <nav class="scenes" aria-label="Replay scenes">
-        <button id="hero" disabled><b>Winter night</b><small></small></button>
+      <nav class="scenes" aria-label="Historical cases">
+        <button id="hero" disabled><b>Featured collapse</b><small></small></button>
         <button id="random" disabled><b>Random day</b><small></small></button>
-        <button id="worst" disabled><b>Review case</b><small></small></button>
+        <button id="worst" disabled><b>Worst miss</b><small></small></button>
         <button id="abstention" disabled><b>Abstention</b><small></small></button>
         <button id="example" hidden disabled><b>Policy demo</b><small></small></button>
         <a href="#comparison">Compare results</a>
       </nav>
-      <ol class="story" aria-label="Replay steps">
-        <li data-step="ready"><b>Read</b> the reports up to the issue hour</li>
-        <li data-step="committed"><b>Commit</b> your call and the model's</li>
-        <li data-step="gated"><b>Gate</b> Cedar decides on release</li>
-        <li data-step="revealed"><b>Reveal</b> the report two hours on</li>
-      </ol>
       <section class="chart" aria-labelledby="chart-h">
         <div class="chart-head">
           <h2 id="chart-h">Visibility at issue</h2>
@@ -67,42 +61,30 @@
         <ul class="key" aria-hidden="true">
           <li class="key-obs">Observed</li>
           <li class="key-thr">500 m threshold</li>
-          <li class="key-fut" id="keyTarget">Future hidden</li>
+          <li class="key-fut" id="keyTarget">Actual at +2 h</li>
         </ul>
       </section>
       <section class="decision" aria-labelledby="call-h">
         <div class="board-head">
-          <h2 id="call-h">Two hours later</h2>
-          <button id="reset" disabled>Reset</button>
+          <h2 id="call-h">Forecast at +2 h</h2>
         </div>
         <p id="target"></p>
         <div class="outcome">
-          <strong id="verdict">Sealed</strong>
+          <strong id="verdict">—</strong>
           <div class="meter" aria-hidden="true">
             <div class="meter-track"><div class="meter-fill" id="meter-fill"></div><div class="meter-cut"></div></div>
             <div class="meter-scale"><span>0%</span><span class="cut-label">Alert at 34.9%</span><span>100%</span></div>
           </div>
-          <p id="reason">Commit the forecast before you see the airport reading.</p>
+          <p id="reason"></p>
+          <p class="observed-label">Observed at the target hour</p>
           <strong id="actual"></strong>
-          <dl class="scores">
-            <div><dt>You</dt><dd id="you">Waiting</dd></div>
-            <div><dt>Model</dt><dd id="model">Waiting</dd></div>
-          </dl>
-        </div>
-        <div class="dock">
-          <p class="ask" id="ask">Your call: below 500 m then?</p>
-          <div class="call" role="radiogroup" aria-labelledby="ask">
-            <button type="button" role="radio" aria-checked="false" data-call="yes" disabled>Yes, below 500 m</button>
-            <button type="button" role="radio" aria-checked="false" data-call="no" disabled>No, 500 m or more</button>
-          </div>
-          <button id="action" disabled><span class="action-fill" id="action-fill" aria-hidden="true"></span><span id="action-label">Commit forecast</span></button>
-          <p class="dock-hint" id="hint" aria-hidden="true">Hold to commit, or press Enter</p>
+          <p id="model"></p>
         </div>
       </section>
       <section class="gates" aria-labelledby="gates-h">
         <h2 id="gates-h">Cedar release rules</h2>
         <div id="policy" hidden aria-live="polite"></div>
-        <p class="gates-wait" id="gates-wait">Three permits are checked when you commit: evaluate, release and show.</p>
+        <p class="gates-wait" id="gates-wait">Checking Cedar permissions…</p>
         <details id="sandbox" hidden>
           <summary>Try a stricter Cedar rule</summary>
           <p>Sandbox only. The recorded decision stays fixed.</p>
@@ -134,10 +116,10 @@
         <div class="taxi-copy">
           <h2 id="taxi-h">From report to runway</h2>
           <ol class="taxi-steps">
-            <li><b class="taxi-step"><span>01</span>Read</b><p>The last four hourly reports from Delhi IGI, up to the issue hour.</p></li>
-            <li><b class="taxi-step"><span>02</span>Call</b><p>You say whether visibility will be below 500 m two hours on. The frozen model gives its probability.</p></li>
+            <li><b class="taxi-step"><span>01</span>Read</b><p>The available Delhi IGI readings up to the selected issue hour.</p></li>
+            <li><b class="taxi-step"><span>02</span>Forecast</b><p>The frozen model estimates the chance of visibility below 500 m in two hours.</p></li>
             <li><b class="taxi-step"><span>03</span>Gate</b><p>Cedar checks three permits before the model's number may be shown.</p></li>
-            <li><b class="taxi-step"><span>04</span>Reveal</b><p>The report two hours later settles both calls.</p></li>
+            <li><b class="taxi-step"><span>04</span>Compare</b><p>The observed visibility exactly two hours later shows what happened.</p></li>
           </ol>
         </div>
       </div>
@@ -156,12 +138,12 @@
       <div class="lane">
         <p class="lane-name">In your browser, from static files</p>
         <ol class="flow">
-          <li><b>Your call</b><span>Made and sealed while everything after the issue hour stays unloaded.</span></li>
+          <li><b>Issue hour</b><span>Load the saved observation history and decision for the selected hour.</span></li>
           <li class="flow-gate"><b>Cedar gate</b><span>Cedar runs as WebAssembly. A denial leaves the probability blank.</span></li>
-          <li><b>Reveal</b><span>The archived reading two hours on loads and scores both calls.</span></li>
+          <li><b>Observation</b><span>Compare the forecast with the archived reading two hours later.</span></li>
         </ol>
       </div>
-      <p class="how-note">The browser only downloads files, so your call never leaves this page, and every hour shown is from the archive.</p>
+      <p class="how-note">The four historical cases use saved decisions. The hourly ledger is separate from the winter evaluation.</p>
     </section>
     <section id="comparison" tabindex="-1">
       <h2>How did the model compare?</h2>
