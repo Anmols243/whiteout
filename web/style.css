@@ -58,6 +58,7 @@ h2 { font: 700 1.25rem/1.2 var(--font-display); letter-spacing: .1em; text-trans
 .flap .word { display: inline-flex; perspective: 400px }
 .flap .tile { display: inline-block; white-space: pre; min-width: .7em; text-align: center; background: var(--tile); border-bottom: 1px solid var(--tile-edge); margin-right: 2px; padding: 0 .06em; position: relative }
 .flap .tile::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--tile-edge) }
+.metar { padding: .5rem 0 1rem; font: 700 clamp(.8rem, 2vw, 1.5rem)/1.5 var(--font-data); border-bottom: 3px solid var(--ink); overflow: hidden; white-space: nowrap }
 h1 { margin: 1.4rem 0 1.2rem; font: 700 clamp(1.15rem, 2.2vw, 1.7rem)/1.2 var(--font-display); text-transform: uppercase; letter-spacing: .03em; text-wrap: balance; max-width: 40ch }
 #error { color: var(--ink); border: 1px solid var(--amber); padding: .6rem .8rem; margin-bottom: 1rem }
 
@@ -261,6 +262,7 @@ footer { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--line)
   .mast { align-items: center; gap: .55rem .7rem }
   .station { font-size: .8rem }
   .clock { font-size: 1.35rem }
+  .metar { font-size: .82rem; white-space: normal } .metar .flap { flex-wrap: wrap; row-gap: 3px }
   .notice { font-size: .875rem }
   #instrument { grid-template-columns: minmax(0, 1fr); grid-template-areas: "scenes" "chart" "decision" "why" "gates" "controls" }
   .scenes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; border-top: 0 }

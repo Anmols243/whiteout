@@ -950,6 +950,9 @@
         if (version !== revision || !input) return;
         history = input.history;
         text("reading", metres(history.at(-1)));
+        const reading = history.at(-1);
+        motion.flap(el("metar"), "VIDP " + day.format(at).toUpperCase() + " " + time.format(at) + " IST VIS " +
+          (reading.metres === null ? "////" : String(reading.metres).padStart(4, "0")) + " M");
         el("instrument").dataset.issue = slot.issue;
         const ticket = await replay.commit();
         if (!ticket || version !== revision) return;
