@@ -199,7 +199,7 @@
   // Section rail: one short tick per section on the right edge. The current section's tick is
   // longer; hover or focus names it; a press jumps there.
   function sectionRail() {
-    const stops = [[".mast", "top", "Latest"], ["#what-if", "what-if", "Archived hours"], ["#evidence", "evidence", "Evidence"], [".gates", "gates", "Cedar gates"], ["#taxi", "taxi", "Runway"], ["#how", "how", "How it is built"],
+    const stops = [[".mast", "top", "Latest"], ["#what-if", "what-if", "Archived hours"], ["#evidence", "evidence", "Evidence"], [".why", "why", "Forecast drivers"], [".gates", "gates", "Cedar gates"], ["#taxi", "taxi", "Runway"], ["#how", "how", "How it is built"],
       ["#comparison", "comparison", "Results"], [".calib", "calibration", "Calibration"], ["footer", "sources", "Sources"]]
       .map(([selector, id, name]) => ({ node: document.querySelector(selector), id, name }))
       .filter(stop => stop.node);
@@ -232,6 +232,223 @@
     mark();
   }
   sectionRail();
+
+  // How it is built: a route board. The track fills with scroll, each stop lights when the
+  // track reaches it and its status flips in once. Without Motion, or with reduced motion,
+  // the whole route is shown lit and still.
+  function howRoute() {
+    const how = el("how"), route = el("route"), fill = el("route-fill");
+    if (!how || !route || !fill) return;
+    const stops = [...route.querySelectorAll(".stop")];
+    const tag = stop => stop.querySelector(".stop-tag .flap");
+    const m = engine();
+    if (!m || !m.scroll || !m.inView) {
+      motion.flap(el("how-route"), el("how-route").textContent);
+      for (const stop of stops) { stop.classList.add("is-lit"); motion.flap(tag(stop), tag(stop).textContent); }
+      return;
+    }
+    how.classList.add("is-moving");
+    m.inView(how.querySelector(".how-head"), () => motion.flap(el("how-route"), el("how-route").textContent), { amount: .6 });
+    for (const item of how.querySelectorAll(".leg-name, .stop, .handoff")) {
+      const order = Array.prototype.indexOf.call(item.parentElement.children, item);
+      m.inView(item, node => {
+        m.animate(node, { opacity: [0, 1], x: [-14, 0] }, { duration: .5, delay: .06 * order, ease });
+      }, { amount: .4 });
+    }
+    const flipped = new WeakSet();
+    m.scroll(progress => {
+      fill.style.transform = "scaleY(" + progress + ")";
+      const inset = 6.4, reach = inset + progress * (route.offsetHeight - 2 * inset);
+      for (const stop of stops) {
+        const lit = reach >= stop.offsetTop + 24;
+        stop.classList.toggle("is-lit", lit);
+        if (lit && !flipped.has(stop)) { flipped.add(stop); motion.flap(tag(stop), tag(stop).textContent); }
+      }
+    }, { target: route, offset: ["start 0.7", "end 0.55"] });
+  }
+  howRoute();
+
+  // What drives this forecast. The frozen model is a logistic score with a monotone calibration,
+  // so a released probability splits exactly into one push per input on the log-odds scale.
+  // Nothing here runs until Cedar has released the forecast, and the breakdown is shown only
+  // when the recorded inputs reproduce the released number.
+  function explainer(manifest, changed) {
+    const hourOf = format({ hour: "2-digit", hourCycle: "h23" });
+    const signed = v => (v > 0 ? "+" : v < 0 ? "\u2212" : "") + Math.abs(v).toLocaleString("en-GB");
+    const times = v => "\u00d7" + (v >= 10 ? Math.round(v).toLocaleString("en-GB") : v.toPrecision(2));
+    // The headline verdict keeps the site's "<0.1%" floor; the breakdown needs the small numbers to compare.
+    const fine = p => p >= .001 ? percent(p) : (100 * p).toPrecision(2);
+    const groups = [
+      ["Visibility at issue", [0, 3, 4], x => metres({ metres: x[0], low: x[3] === 1, high: x[4] === 1 })],
+      ["Change over 1 hour", [1], x => signed(x[1]) + " m"],
+      ["Change over 3 hours", [2], x => signed(x[2]) + " m"],
+      ["Dew-point spread", [5], x => x[5] + " \u00b0C"],
+      ["Wind", [6], x => x[6] + " kt"],
+      ["Time of day", [7, 8], (x, hour) => String(hour).padStart(2, "0") + " h IST"],
+    ];
+    const fields = [[0, "Visibility at issue", 50, " m"], [1, "Change over 1 hour", 50, " m"],
+      [2, "Change over 3 hours", 50, " m"], [5, "Dew-point spread", 1, " \u00b0C"], [6, "Wind", 1, " kt"]];
+    const ranged = [0, 1, 2, 5, 6];
+    let model = null, version = 0, now = null, what = null, top = null;
+
+    const logit0 = m => -(m.sigmoid.a * m.logistic.intercept + m.sigmoid.b);
+    const push = (m, x, i) => -m.sigmoid.a * m.logistic.coefficients[i] * (x[i] - m.transform.mean[i]) / m.transform.scale[i];
+    const sigmoid = l => { const e = Math.exp(-Math.abs(l)); return l >= 0 ? 1 / (1 + e) : e / (1 + e); };
+    const prob = (m, x) => sigmoid(x.reduce((sum, _, i) => sum + push(m, x, i), logit0(m)));
+
+    async function verified(path, digest) {
+      if (typeof digest !== "string") throw new Error("No digest");
+      const response = await fetch(path, { cache: "no-store" });
+      if (!response.ok) throw new Error("Unavailable");
+      const bytes = await response.arrayBuffer();
+      const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+      if (Array.from(hash, n => n.toString(16).padStart(2, "0")).join("") !== digest) throw new Error("Digest mismatch");
+      return JSON.parse(new TextDecoder().decode(bytes));
+    }
+    function inputs(data, hour) {
+      if (Array.isArray(data.features) && data.features.length === 9) {
+        const x = data.features.map((v, i) => v === null && (i === 5 || i === 6) ? model.transform.medians[i] : v);
+        return x.every(Number.isFinite) ? x : null;
+      }
+      const h = data.history, extra = data.policyInputs;
+      if (!Array.isArray(h) || h.length !== 4 || h.some(r => !Number.isFinite(r.metres)) || !extra) return null;
+      const v = h[3].metres, angle = 2 * Math.PI * hour / 24;
+      return [v, v - h[2].metres, v - h[0].metres, Number(h[3].low), Number(h[3].high), extra.spread, extra.wind, Math.sin(angle), Math.cos(angle)];
+    }
+    function status(message) {
+      now = top = null;
+      el("why-status").hidden = false;
+      text("why-status", message);
+      el("why-body").hidden = true;
+      changed();
+    }
+    function tipping(x) {
+      const cut = model.policy.cutoff_permille;
+      if (cut === null) return "";
+      const goal = Math.log((cut - .5) / (1000 - cut + .5));
+      const rest = x.reduce((sum, _, i) => i === 0 || i === 3 ? sum : sum + push(model, x, i), logit0(model)) +
+        push(model, x.map((v, i) => i === 3 ? 0 : v), 3);
+      const k = -model.sigmoid.a * model.logistic.coefficients[0] / model.transform.scale[0];
+      const at = model.transform.mean[0] + (goal - rest) / k;
+      const [low, high] = [model.transform.lower[0], model.transform.upper[0]];
+      const lead = "Holding the trends, dew-point spread, wind and hour as recorded, ";
+      if (at >= high) return lead + "the model would alert at any visibility up to " + high.toLocaleString("en-GB") + " m.";
+      if (at < low) return lead + "no visibility in the model's range reaches its alert cutoff.";
+      return lead + "the model reaches its " + (cut / 10).toFixed(1) + "% alert cutoff at <b>" +
+        (Math.floor(at / 10) * 10).toLocaleString("en-GB") + " m</b> or lower. This hour read " + metres({ metres: x[0] }) + ".";
+    }
+    function render() {
+      const { x, hour, p } = now;
+      el("why-status").hidden = true;
+      el("why-body").hidden = false;
+      el("why-base").innerHTML = "An hour with average training inputs scores <b>" + fine(sigmoid(logit0(model))) +
+        "%</b>. This hour's inputs take the model to <b>" + fine(p) + "%</b>.";
+      const rows = groups.map(([name, index, show]) => ({ name, value: show(x, hour), push: index.reduce((s, i) => s + push(model, x, i), 0) }))
+        .sort((a, b) => Math.abs(b.push) - Math.abs(a.push));
+      const widest = Math.max(...rows.map(r => Math.abs(r.push)), 1e-9);
+      el("drivers").replaceChildren(...rows.map(row => {
+        const item = document.createElement("li");
+        const label = Object.assign(document.createElement("span"), { className: "driver-name" });
+        label.append(Object.assign(document.createElement("b"), { textContent: row.name }), Object.assign(document.createElement("span"), { textContent: row.value }));
+        const bar = Object.assign(document.createElement("span"), { className: "driver-bar" });
+        bar.setAttribute("aria-hidden", "true");
+        const fill = Object.assign(document.createElement("i"), { className: row.push < 0 ? "is-down" : "" });
+        fill.style.width = (50 * Math.abs(row.push) / widest).toFixed(2) + "%";
+        fill.style[row.push < 0 ? "right" : "left"] = "50%";
+        bar.append(fill);
+        const value = Object.assign(document.createElement("span"), { className: "driver-x" });
+        value.append(Object.assign(document.createElement("span"), { className: "sr", textContent: row.push < 0 ? "lowers the odds, " : "raises the odds, " }), times(Math.exp(row.push)));
+        item.append(label, bar, value);
+        return item;
+      }));
+      top = rows.slice(0, 2).map(r => [r.name, times(Math.exp(r.push))]);
+      el("why-tip").innerHTML = tipping(x);
+      what = x.slice();
+      el("whatif-fields").replaceChildren(...fields.map(([index, name, step, unit], n) => {
+        const label = document.createElement("label");
+        const output = document.createElement("output");
+        const input = Object.assign(document.createElement("input"), { type: "range", step,
+          min: model.transform.lower[ranged.indexOf(index)], max: model.transform.upper[ranged.indexOf(index)] });
+        input.value = x[index];
+        input.dataset.index = index;
+        const say = () => {
+          output.textContent = (index === 1 || index === 2 ? signed(what[index]) : what[index].toLocaleString("en-GB")) + unit;
+          input.setAttribute("aria-valuetext", output.textContent);
+        };
+        input.oninput = () => {
+          what[index] = Number(input.value);
+          if (index === 0) { what[3] = Number(what[0] === 0); what[4] = Number(what[0] === 10000); }
+          say();
+          update();
+        };
+        say();
+        label.append(name, output, input);
+        return label;
+      }));
+      update();
+      changed();
+    }
+    // Same withholding rules as model.js: out-of-range inputs and the band around the cutoff.
+    function judge(x) {
+      const p = prob(model, x), q = Math.floor(p * 1000 + .5);
+      const cut = model.policy.cutoff_permille, band = model.policy.band_permille;
+      const out = ranged.findIndex((index, i) => x[index] < model.transform.lower[i] || x[index] > model.transform.upper[i]);
+      if (out >= 0) return { p, status: "withheld", verdict: "Outside the training range for " + fields[out][1].toLowerCase() + ", so the policy would withhold this forecast." };
+      const near = cut !== null && Math.abs(q - cut) <= band;
+      return { p, status: near ? "withheld" : cut !== null && q >= cut ? "alert" : "clear",
+        verdict: (cut === null ? "" : q >= cut ? "At or above the " + (cut / 10).toFixed(1) + "% cutoff: the model would alert." :
+          "Below the " + (cut / 10).toFixed(1) + "% cutoff: no alert.") +
+          (near ? " This close to the cutoff, the policy withholds the forecast." : "") };
+    }
+    function update() {
+      const { p, verdict } = judge(what);
+      const same = what.every((v, i) => v === now.x[i]);
+      text("whatif-risk", fine(p) + "%");
+      el("whatif-fill").style.transform = "scaleX(" + p + ")";
+      text("whatif-verdict", (same ? "Recorded inputs. " : "Hypothetical inputs. ") + verdict);
+    }
+    el("whatif-reset").onclick = () => {
+      if (!now) return;
+      what = now.x.slice();
+      for (const input of el("whatif-fields").querySelectorAll("input")) input.value = what[input.dataset.index];
+      for (const input of el("whatif-fields").querySelectorAll("input")) input.dispatchEvent(new Event("input"));
+    };
+    return {
+      top: () => top,
+      // The readings the model reads, keyed by history index: 3 is the issue hour,
+      // 2 is one hour before and 0 is three hours before. Index 1 is not a model input.
+      readings: () => now ? { 0: now.x[0] - now.x[2], 2: now.x[0] - now.x[1], 3: now.x[0] } : null,
+      range: () => [model.transform.lower[0], model.transform.upper[0]],
+      probe(r) {
+        if (!now) return null;
+        const x = now.x.slice(), v = r[3];
+        x[0] = v; x[1] = v - r[2]; x[2] = v - r[0]; x[3] = Number(v === 0); x[4] = Number(v === 10000);
+        const { p, status, verdict } = judge(x);
+        return { p, status, verdict, risk: p < 1e-4 ? "<0.01%" : fine(p) + "%" };
+      },
+      reset() { version++; status("Loading the breakdown for this hour."); },
+      async show(ticket) {
+        const mine = ++version, p = ticket.decision.probability;
+        if (p === null) return status("Cedar withheld this forecast, so its breakdown stays hidden too.");
+        try {
+          model ??= await verified("model.json", manifest.modelHash);
+          const slot = manifest.issues.find(s => s.issue === ticket.issue);
+          const data = await verified("issues/" + ticket.issue.slice(0, 13).replace(/[-T]/g, "") + ".json", slot?.digest);
+          if (mine !== version) return;
+          const hour = Number(hourOf.format(Date.parse(ticket.issue)));
+          const x = inputs(data, hour);
+          if (!x || Math.abs(prob(model, x) - p) > 1e-9) {
+            return status("Breakdown unavailable: the recorded inputs did not reproduce the released forecast.");
+          }
+          now = { x, hour, p };
+          render();
+        } catch {
+          if (mine === version) status("Breakdown unavailable: the model or issue file could not be verified.");
+        }
+      },
+    };
+  }
+
 
   // Keep the horizon empty between the last input and the exact target.
   // A line across the gap would imply an observation at the intermediate hour.
@@ -267,6 +484,33 @@
     svg.setAttribute("aria-valuenow", String(cursor.at));
     svg.setAttribute("aria-valuetext", point.text);
     drawScrub();
+  }
+
+  // What-if probe: hypothetical readings drawn over the real ones, in ink, never in sea.
+  // v and base map history index to metres for the three readings the model reads.
+  const ghost = { v: null, base: null, geo: null, drag: -1 };
+  function drawGhost() {
+    const svg = el("plot"), g = ghost.geo;
+    svg.querySelector(".ghost")?.remove();
+    if (!ghost.v || !g) return;
+    const make = (type, attrs, parent) => {
+      const item = document.createElementNS("http://www.w3.org/2000/svg", type);
+      for (const [key, value] of Object.entries(attrs)) item.setAttribute(key, value);
+      return parent.appendChild(item);
+    };
+    const group = make("g", { class: "ghost", "aria-hidden": "true" }, svg);
+    const keys = [0, 2, 3].filter(i => g.points[i]);
+    const at = i => [g.points[i][0], i in ghost.v ? Math.max(g.top, g.y(ghost.v[i])) : g.points[i][1]];
+    const moved = keys.some(i => ghost.v[i] !== ghost.base[i]);
+    if (moved) {
+      const path = g.points.map((p, i) => p && at(i)).filter(Boolean);
+      make("path", { d: "M" + path.map(p => p.join(",")).join(" L"), class: "ghost-line" }, group);
+    }
+    for (const i of keys) {
+      const [cx, cy] = at(i), changed = ghost.v[i] !== ghost.base[i];
+      make("circle", { cx, cy, r: 16, class: "ghost-grab", "data-i": i }, group);
+      make("circle", { cx, cy, r: changed ? 5.5 : i === 3 ? 10 : 8, class: changed ? "ghost-dot" : "ghost-ring" }, group);
+    }
   }
 
   function plot(history, actual, fresh) {
@@ -336,6 +580,8 @@
     const known = [...history, ...(actual ? [actual] : [])].filter(p => p.metres !== null);
     const before = cursor.points.length;
     cursor.box = { top, bottom, left, right };
+    ghost.geo = history.length !== 4 ? null : { top, bottom, ceiling, y,
+      points: history.map(p => p.metres === null ? null : [x(Date.parse(p.issue)), y(p.metres)]) };
     cursor.points = known.map(p => {
       const at = Date.parse(p.issue);
       return { x: x(at), y: y(p.metres), label: time.format(at) + " · " + metres(p), text: stamp(at) + ", " + metres(p) };
@@ -346,6 +592,7 @@
     scrubTo(cursor.at);
     const points = actual ? [...history, actual] : history;
     text("description", points.map(p => stamp(Date.parse(p.issue)) + " " + metres(p)).join(". "));
+    drawGhost();
   }
 
   function calibration() {
@@ -535,6 +782,72 @@
       dates.get(slot.date).push(slot);
     }
     let history, actual, active, revision = 0;
+    const why = explainer(replay.manifest, () => syncProbe());
+    const tags = { alert: "Alert", clear: "No alert", withheld: "Withheld" };
+    const names = [[0, "3 h before"], [1, "2 h before"], [2, "1 h before"], [3, "Issue hour"]];
+    function sayProbe() {
+      const result = why.probe(ghost.v);
+      if (!result) return;
+      for (const i of [0, 2, 3]) {
+        const input = el("probe-" + i);
+        if (!input) continue;
+        const shown = metres({ metres: ghost.v[i] }), changed = ghost.v[i] !== ghost.base[i];
+        input.nextElementSibling.textContent = shown;
+        input.setAttribute("aria-valuetext", shown + (changed ? ", recorded " + metres({ metres: ghost.base[i] }) : ", as recorded"));
+        input.closest("li").classList.toggle("is-changed", changed);
+      }
+      const moved = [0, 2, 3].some(i => ghost.v[i] !== ghost.base[i]);
+      text("probe-risk", result.risk);
+      el("probe-fill").style.transform = "scaleX(" + result.p + ")";
+      const tag = tags[result.status];
+      if (el("probe-tag").dataset.v !== tag) { el("probe-tag").dataset.v = tag; motion.flap(el("probe-tag"), tag); }
+      el("probe-reset").disabled = !moved;
+      text("probe-out", (moved ? "Hypothetical readings: " : "Recorded readings: ") + result.risk + " risk. " + result.verdict);
+      drawGhost();
+    }
+    function syncProbe() {
+      const base = why.readings();
+      el("probe").hidden = !base || !history || history.length !== 4;
+      if (el("probe").hidden) { ghost.v = ghost.base = null; drawGhost(); return; }
+      ghost.base = base;
+      ghost.v = { ...base };
+      const [low, high] = why.range();
+      el("probe-rows").replaceChildren(...names.map(([i, name]) => {
+        const row = Object.assign(document.createElement("li"), { className: "probe-row" });
+        const clock = time.format(Date.parse(history[i].issue));
+        row.append(Object.assign(document.createElement("span"), { className: "probe-time", textContent: clock }),
+          Object.assign(document.createElement("b"), { className: "probe-label", textContent: name }));
+        if (!(i in base)) {
+          row.classList.add("is-locked");
+          row.append(Object.assign(document.createElement("span"), { className: "probe-skip", textContent: "Not a model input" }),
+            Object.assign(document.createElement("output"), { textContent: metres(history[i]) }));
+          return row;
+        }
+        const input = Object.assign(document.createElement("input"), { type: "range", id: "probe-" + i, min: low, max: high, step: 50 });
+        input.value = base[i];
+        input.setAttribute("aria-label", "Reading at " + clock + " IST, " + name);
+        input.addEventListener("input", () => { ghost.v[i] = Number(input.value); sayProbe(); });
+        row.append(input, document.createElement("output"));
+        return row;
+      }));
+      el("probe-tag").dataset.v = "";
+      sayProbe();
+    }
+    el("probe-reset").addEventListener("click", () => {
+      if (!ghost.base) return;
+      ghost.v = { ...ghost.base };
+      for (const i of [0, 2, 3]) if (el("probe-" + i)) el("probe-" + i).value = ghost.base[i];
+      sayProbe();
+    });
+    function dragProbe(event) {
+      const g = ghost.geo, input = el("probe-" + ghost.drag);
+      if (!g || !input) return;
+      const py = event.clientY - el("plot").getBoundingClientRect().top;
+      const [low, high] = why.range();
+      const v = Math.round(g.ceiling * (g.bottom - py) / (g.bottom - g.top) / 50) * 50;
+      input.value = Math.max(low, Math.min(high, g.ceiling, v));
+      input.dispatchEvent(new Event("input"));
+    }
     new ResizeObserver(() => { plot(history, actual); calibration(); }).observe(document.body);
     const chart = el("plot");
     chart.setAttribute("role", "slider");
@@ -550,7 +863,21 @@
       else return;
       event.preventDefault();
     });
+    chart.addEventListener("pointerdown", event => {
+      const grab = event.target.closest(".ghost-grab");
+      if (!grab || !ghost.v) return;
+      ghost.drag = Number(grab.dataset.i);
+      cursor.on = false;
+      drawScrub();
+      chart.setPointerCapture(event.pointerId);
+      chart.classList.add("is-dragging");
+      event.preventDefault();
+    });
+    const drop = () => { ghost.drag = -1; chart.classList.remove("is-dragging"); };
+    chart.addEventListener("pointerup", drop);
+    chart.addEventListener("pointercancel", drop);
     chart.addEventListener("pointermove", event => {
+      if (ghost.drag >= 0) return dragProbe(event);
       if (!cursor.points.length || event.pointerType === "touch") return;
       const px = event.clientX - chart.getBoundingClientRect().left;
       cursor.on = true;
@@ -567,6 +894,7 @@
       const version = ++revision;
       active = slot;
       history = actual = null;
+      why.reset();
       runway?.feed({});
       document.body.dataset.state = "loading";
       el("policy").hidden = el("sandbox").hidden = true;
@@ -641,6 +969,7 @@
           ? "Low visibility alert at the fixed cutoff."
           : "No low visibility alert at the fixed cutoff."));
         record(ticket);
+        why.show(ticket);
         showPolicy(ticket, selection, saved);
         text("stage", missing ? "Actual unavailable" : "Historical observation");
         text("actual", missing ? "No exact pair available" : metres(point) + (low ? " · Below 500 m" : " · At or above 500 m"));

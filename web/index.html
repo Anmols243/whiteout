@@ -63,6 +63,20 @@
           <li class="key-thr">500 m threshold</li>
           <li class="key-fut" id="keyTarget">Actual at +2 h</li>
         </ul>
+        <div class="probe" id="probe" hidden>
+          <div class="probe-head">
+            <p class="probe-name" id="probe-name">What if the reports had read</p>
+            <button type="button" id="probe-reset">Recorded</button>
+          </div>
+          <ol class="probe-rows" id="probe-rows" aria-labelledby="probe-name"></ol>
+          <div class="probe-result">
+            <strong id="probe-risk"></strong>
+            <span class="probe-tag" aria-hidden="true"><span class="flap" id="probe-tag"></span></span>
+          </div>
+          <div class="probe-meter meter-track" aria-hidden="true"><div class="meter-fill" id="probe-fill"></div><div class="meter-cut"></div></div>
+          <p class="probe-out" id="probe-out" aria-live="polite"></p>
+          <p class="probe-note">Drag any ringed reading on the chart, or use the sliders. The model reads the issue hour and the changes over 1 and 3 hours, so those three readings move the risk. A hypothetical, not a forecast: the recorded decision stays fixed.</p>
+        </div>
       </section>
       <section class="decision" aria-labelledby="call-h">
         <div class="board-head">
@@ -79,6 +93,28 @@
           <p class="observed-label">Observed at the target hour</p>
           <strong id="actual"></strong>
           <p id="model"></p>
+        </div>
+      </section>
+      <section class="why" aria-labelledby="why-h">
+        <h2 id="why-h">What drives this forecast</h2>
+        <p class="why-status" id="why-status">Choose a case to see which inputs pushed the risk up or down.</p>
+        <div class="why-body" id="why-body" hidden>
+          <div class="why-drivers">
+            <p class="why-base" id="why-base"></p>
+            <ul class="drivers" id="drivers"></ul>
+            <p class="why-tip" id="why-tip"></p>
+          </div>
+          <div class="whatif">
+            <p class="whatif-name">Try other inputs</p>
+            <div class="whatif-fields" id="whatif-fields"></div>
+            <div class="whatif-out">
+              <strong id="whatif-risk"></strong>
+              <div class="whatif-meter" aria-hidden="true"><div class="meter-track"><div class="meter-fill" id="whatif-fill"></div><div class="meter-cut"></div></div></div>
+              <p id="whatif-verdict" aria-live="polite"></p>
+            </div>
+            <button type="button" id="whatif-reset">Back to recorded inputs</button>
+            <p class="whatif-note">Hypothetical inputs show how the frozen model responds. They are not forecasts: Cedar releases only recorded hours.</p>
+          </div>
         </div>
       </section>
       <section class="gates" aria-labelledby="gates-h">
@@ -125,23 +161,31 @@
       </div>
     </section>
     <section class="how" id="how" aria-labelledby="how-h">
-      <h2 id="how-h">How Whiteout is built</h2>
-      <div class="lane">
-        <p class="lane-name">Offline, in Python</p>
-        <ol class="flow">
-          <li><b>VIDP archive</b><span>Hourly visibility reports for Delhi IGI from the Iowa Environmental Mesonet.</span></li>
-          <li><b>Chronological fit</b><span>A logistic model trained and calibrated on earlier hours only, then frozen.</span></li>
-          <li><b>Two-hour evaluator</b><span>Scores every exact two-hour pair against persistence. The results follow below.</span></li>
-          <li><b>Release bundle</b><span>Model, Cedar policy and runtime, each pinned by <span class="nb">SHA-256</span>, plus the four scenes.</span></li>
-        </ol>
+      <div class="how-head">
+        <h2 id="how-h">How Whiteout is built</h2>
+        <p class="how-route" aria-hidden="true"><span class="flap" id="how-route">VIDP TO YOUR BROWSER</span></p>
       </div>
-      <div class="lane">
-        <p class="lane-name">In your browser, from static files</p>
-        <ol class="flow">
-          <li><b>Issue hour</b><span>Load the saved observation history and decision for the selected hour.</span></li>
-          <li class="flow-gate"><b>Cedar gate</b><span>Cedar runs as WebAssembly. A denial leaves the probability blank.</span></li>
-          <li><b>Observation</b><span>Compare the forecast with the archived reading two hours later.</span></li>
-        </ol>
+      <div class="route" id="route">
+        <span class="route-track" aria-hidden="true"><i class="route-fill" id="route-fill"></i></span>
+        <div class="leg">
+          <p class="leg-name"><span>Leg 1</span>Offline, in Python</p>
+          <ol class="stops">
+          <li class="stop"><span class="stop-node" aria-hidden="true"></span><span class="stop-no" aria-hidden="true">01</span><b class="stop-name">VIDP archive</b><span class="stop-text">Hourly visibility reports for Delhi IGI from the Iowa Environmental Mesonet.</span><span class="stop-tag"><span class="sr">Status: </span><span class="flap">Archived</span></span></li>
+          <li class="stop"><span class="stop-node" aria-hidden="true"></span><span class="stop-no" aria-hidden="true">02</span><b class="stop-name">Chronological fit</b><span class="stop-text">A logistic model trained and calibrated on earlier hours only, then frozen.</span><span class="stop-tag"><span class="sr">Status: </span><span class="flap">Frozen</span></span></li>
+          <li class="stop"><span class="stop-node" aria-hidden="true"></span><span class="stop-no" aria-hidden="true">03</span><b class="stop-name">Two-hour evaluator</b><span class="stop-text">Scores every exact two-hour pair against persistence. The results follow below.</span><span class="stop-tag"><span class="sr">Status: </span><span class="flap">Scored</span></span></li>
+          <li class="stop"><span class="stop-node" aria-hidden="true"></span><span class="stop-no" aria-hidden="true">04</span><b class="stop-name">Release bundle</b><span class="stop-text">Model, Cedar policy and runtime, each pinned by <span class="nb">SHA-256</span>, plus the four scenes.</span><span class="stop-tag"><span class="sr">Status: </span><span class="flap">Pinned</span></span></li>
+          </ol>
+        </div>
+        <p class="handoff"><span>Hand-off</span>Static files only. The browser downloads the bundle and runs the steps below itself.</p>
+        <div class="leg">
+          <p class="leg-name"><span>Leg 2</span>In your browser, from static files</p>
+          <ol class="stops">
+          <li class="stop"><span class="stop-node" aria-hidden="true"></span><span class="stop-no" aria-hidden="true">05</span><b class="stop-name">Issue hour</b><span class="stop-text">Load the saved observation history and decision for the selected hour.</span><span class="stop-tag"><span class="sr">Status: </span><span class="flap">Loaded</span></span></li>
+          <li class="stop stop-gate"><span class="stop-node" aria-hidden="true"><i class="boom"></i></span><span class="stop-no" aria-hidden="true">06</span><b class="stop-name">Cedar gate</b><span class="stop-text">Cedar runs as WebAssembly. A denial leaves the probability blank.</span><span class="stop-tag"><span class="sr">Status: </span><span class="flap">Checked</span></span></li>
+          <li class="stop"><span class="stop-node" aria-hidden="true"></span><span class="stop-no" aria-hidden="true">07</span><b class="stop-name">Explain</b><span class="stop-text">A released forecast splits exactly into one push per input.</span><span class="stop-tag"><span class="sr">Status: </span><span class="flap">Exact</span></span></li>
+          <li class="stop"><span class="stop-node" aria-hidden="true"></span><span class="stop-no" aria-hidden="true">08</span><b class="stop-name">Observation</b><span class="stop-text">Compare the forecast with the archived reading two hours later.</span><span class="stop-tag"><span class="sr">Status: </span><span class="flap">Compared</span></span></li>
+          </ol>
+        </div>
       </div>
       <p class="how-note">The four historical cases use saved decisions. The hourly ledger is separate from the winter evaluation.</p>
     </section>
