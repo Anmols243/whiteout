@@ -522,14 +522,16 @@
   splash();
   film();
 
-  // The results back link glides up to the archived hours instead of jumping.
-  document.querySelectorAll("a.results-back").forEach(link => link.addEventListener("click", event => {
+  // Keep native navigation for keyboard activation, reduced motion and modified clicks.
+  document.querySelectorAll("a.film-live, a.results-back").forEach(link => link.addEventListener("click", event => {
+    if (still.matches || event.detail === 0 || event.button !== 0 || event.defaultPrevented ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const node = document.querySelector(link.hash);
     if (!node) return;
     event.preventDefault();
-    node.scrollIntoView({ block: "start", behavior: still.matches ? "auto" : "smooth" });
-    history.pushState(null, "", link.hash);
+    if (location.hash !== link.hash) history.pushState(null, "", link.hash);
     node.focus({ preventScroll: true });
+    node.scrollIntoView({ block: "start", behavior: "smooth" });
   }));
 
   // Case picker: one ink pill slides under the chosen case, like a segmented control.

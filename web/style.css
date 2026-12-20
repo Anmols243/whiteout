@@ -476,6 +476,10 @@ html[data-splash="on"] .brand-word { visibility: hidden }
 .film-btn.is-solid { background: var(--ink); color: var(--night) }
 .film-live { position: absolute; z-index: 1; top: .75rem; right: var(--film-x) }
 .film-live[hidden] { display: none }
+@media (prefers-reduced-motion: no-preference) {
+  .film-live { transition: transform var(--dur-micro) var(--ease-out) }
+  .film-live:active { transform: scale(.97) }
+}
 .film-btn:hover { color: var(--ink); background: var(--raise) }
 .film-btn.is-solid:hover { color: var(--night); background: var(--mist) }
 .film-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem }
