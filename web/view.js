@@ -200,7 +200,8 @@
   // Section rail: one short tick per section on the right edge. The current section's tick is
   // longer; hover or focus names it; a press jumps there.
   function sectionRail() {
-    const stops = [[".mast", "top", "Latest"], ["#what-if", "what-if", "Archived hours"], ["#film", "film", "Descent"], ["#evidence", "evidence", "Evidence"], [".why", "why", "Forecast drivers"], [".gates", "gates", "Cedar gates"], ["#taxi", "taxi", "Runway"], ["#how", "how", "How it is built"],
+    const stops = [[".mast", "top", "Top"], ["#film", "film", "Descent"], ["#today", "today", "Latest"], ["#what-if", "what-if", "Archived hours"],
+      ["#evidence", "evidence", "Evidence"], [".why", "why", "Forecast drivers"], [".gates", "gates", "Cedar gates"], ["#taxi", "taxi", "Runway"], ["#how", "how", "How it is built"],
       ["#comparison", "comparison", "Results"], [".calib", "calibration", "Calibration"], ["footer", "sources", "Sources"]]
       .map(([selector, id, name]) => ({ node: document.querySelector(selector), id, name }))
       .filter(stop => stop.node);
@@ -321,6 +322,7 @@
   function film() {
     const section = el("film"), svg = el("film-scene");
     if (!section || !svg) return;
+    section.querySelector(".film-live").hidden = !el("today");
     const TRAVEL = [[0, 0], [.25, .25], [.5, .5], [.75, .75], [1, 1]];
     const xs = TRAVEL.map(k => k[0]), ys = TRAVEL.map(k => k[1]), n = xs.length;
     const slope = xs.slice(1).map((x, i) => (ys[i + 1] - ys[i]) / (x - xs[i]));

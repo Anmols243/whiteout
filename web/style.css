@@ -474,6 +474,8 @@ html[data-splash="on"] .brand-word { visibility: hidden }
 .film-actions { display: flex; flex-wrap: wrap; gap: .7rem }
 .film-btn { display: inline-flex; align-items: center; min-height: 44px; padding: .6rem 1.3rem; border: 1px solid var(--ink); border-radius: var(--r-in); text-decoration: none; text-transform: uppercase; letter-spacing: .08em; font: 700 .8rem/1 var(--font-ui); color: var(--ink) }
 .film-btn.is-solid { background: var(--ink); color: var(--night) }
+.film-live { position: absolute; z-index: 1; top: .75rem; right: var(--film-x) }
+.film-live[hidden] { display: none }
 .film-btn:hover { color: var(--ink); background: var(--raise) }
 .film-btn.is-solid:hover { color: var(--night); background: var(--mist) }
 .film-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem }

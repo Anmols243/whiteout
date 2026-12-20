@@ -221,9 +221,15 @@ def test_packaged_replay(browser, preview, mount, width, tmp_path):
         page.evaluate("window.scrollTo(0, 0)")
         page.screenshot(path=tmp_path / f"{name}.png", full_page=True, animations="disabled")
 
-    expect(page.locator("main > :first-child")).to_have_id("today")
+    expect(page.locator("#film + main > :first-child")).to_have_id("today")
+    expect(page.locator("#film .film-word")).to_be_in_viewport()
+    expect(page.locator("#today-heading")).not_to_be_in_viewport()
+    expect(page.locator('.rail a[href="#film"] + a[href="#today"] + a[href="#what-if"]')).to_have_count(1)
+    jump = page.locator('#film a[href="#today"]')
+    expect(jump).to_be_in_viewport()
+    jump.press("Enter")
     expect(page.locator("#today-heading")).to_be_in_viewport()
-    expect(page.locator("#today ~ #what-if ~ #instrument")).to_have_count(1)
+    expect(page.locator("#today + #what-if ~ #instrument")).to_have_count(1)
     expect(page.locator(".notice")).to_contain_text("No operational")
     expect(page.locator("[data-call], #action, #reset, #you, .dock, .story")).to_have_count(0)
     for phrase in ("your call", "commit forecast", "reveal actual", "sealed", "future hidden"):
