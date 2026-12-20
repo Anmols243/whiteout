@@ -49,6 +49,45 @@ def browser():
         engine.close()
 
 
+@pytest.mark.parametrize("width, mount, system", [(1366, "/", "light"), (375, "/whiteout/", "dark")])
+def test_theme_opens_with_system_preference_and_remembers_override(browser, preview, width, mount, system):
+    page = browser.new_page(viewport={"width": width, "height": 860}, color_scheme=system)
+    try:
+        page.goto(preview + mount)
+        toggle = page.get_by_role("button", name="Dark mode")
+        expect(toggle).to_be_visible(timeout=2000)
+        expect(toggle).to_have_attribute("aria-pressed", str(system == "dark").lower())
+        expect(page.locator("html")).to_have_css("color-scheme", system)
+        chosen = "light" if system == "dark" else "dark"
+        toggle.press("Space")
+        expect(toggle).to_have_attribute("aria-pressed", str(chosen == "dark").lower())
+        expect(page.locator("html")).to_have_css("color-scheme", chosen)
+        page.reload()
+        expect(toggle).to_have_attribute("aria-pressed", str(chosen == "dark").lower())
+        expect(page.locator("html")).to_have_css("color-scheme", chosen)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    finally:
+        page.close()
+
+
+def test_saved_theme_is_applied_before_body_render(browser, preview):
+    page = browser.new_page(color_scheme="light", reduced_motion="reduce")
+    try:
+        page.add_init_script("""(() => {
+          new MutationObserver(() => {
+            if (!document.body) return;
+            window.themeWhenBodyAppeared ??= document.documentElement.dataset.theme ?? "unset";
+          }).observe(document, { childList: true, subtree: true });
+        })();""")
+        page.goto(preview + "/")
+        page.get_by_role("button", name="Dark mode").click(timeout=2000)
+        page.reload()
+        assert page.evaluate("themeWhenBodyAppeared") == "dark"
+        expect(page.locator("html")).to_have_css("color-scheme", "dark")
+    finally:
+        page.close()
+
+
 @pytest.mark.parametrize("width", [1366, 375])
 def test_what_if_shows_cedar_decision_for_selected_archived_hour(browser, preview, width, tmp_path):
     page = browser.new_page(viewport={"width": width, "height": 860}, timezone_id="America/Chicago",
