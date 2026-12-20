@@ -39,7 +39,11 @@
     for (const [i, record] of ledger.records.entries()) {
       const { record_hash, verification, ...body } = record;
       const decision = record.decision;
-      if (record.seq !== i || record.prev_hash !== prev ||
+      if (!Number.isFinite(Date.parse(record.issue_utc)) ||
+          Date.parse(record.target_utc) - Date.parse(record.issue_utc) !== 7200000 ||
+          !Array.isArray(record.inputs?.history) ||
+          (decision?.released && (!decision.cedar?.permitted || ![0, 1].includes(decision.alert))) ||
+          record.seq !== i || record.prev_hash !== prev ||
           !["verified", "pending", "unavailable"].includes(verification?.status) ||
           typeof decision?.released !== "boolean" ||
           (decision.released && (!Number.isFinite(decision.probability) ||
@@ -72,30 +76,61 @@
     return "Waiting for the " + clock(record.target_utc) + " report";
   }
 
-  function latest(card, record, now) {
-    card.replaceChildren();
+  function latest(card, issues) {
+    const record = issues.at(-1);
     const d = record.decision;
-    const stale = now - Date.parse(record.issue_utc) > STALE_AFTER;
-    card.dataset.state = stale ? "stale" : d.released ? "released" : "withheld";
-    if (stale) add(card, "p", "No new entry since " + stamp(record.issue_utc) + ". The last entry is shown for reference only.", "live-stale");
-    add(card, "h3", "Issued " + stamp(record.issue_utc) + " · question: below 500 m at " + clock(record.target_utc) + "?");
-    if (d.released) {
-      add(card, "p", "Cedar released the forecast: " + percent(d.probability) +
-        " chance of visibility below 500 m. " + (d.alert === 1 ? "Low visibility alert at the fixed cutoff." : "No alert at the fixed cutoff."), "live-main");
-      // Display needs both ReleaseModel and ShowForecast permits.
-      const allowed = d.cedar.traces.filter(t => t.decision === "Allow" && t.action !== "EvaluateModel")
-        .flatMap(t => t.determining_rules);
-      add(card, "p", "Display permitted by Cedar: " + allowed.join(" and ") + ".");
-    } else {
-      add(card, "p", "Withheld. " + d.reason, "live-main");
-      const denied = (d.cedar?.traces || []).filter(t => t.decision === "Deny").flatMap(t => t.determining_rules);
-      add(card, "p", denied.length ? "Denied by " + [...new Set(denied)].join(", ") + "." :
-        d.withheld_by === "pipeline" ? "Stopped before scoring by the pipeline's freshness and source checks." : "No forecast was released.");
+    const issue = Date.parse(record.issue_utc);
+    const target = Date.parse(record.target_utc);
+    const obs = record.inputs.history.find(row => row?.issue === record.issue_utc);
+    const visibility = !Number.isFinite(obs?.metres) ? "Unavailable" :
+      metres({ target_low: obs.low, target_high: obs.high, target_metres: obs.metres });
+    const traces = d.cedar?.traces || [];
+    const last = issues.findLast(r => r.decision.released);
+
+    function refresh() {
+      const now = Date.now();
+      const stale = now > issue + STALE_AFTER;
+      const expired = now >= target;
+      const state = stale ? "stale" : expired ? "expired" : d.released ? "released" : "withheld";
+      if (card.dataset.state === state) return;
+      card.replaceChildren();
+      card.dataset.state = state;
+      if (stale) add(card, "p", "No new entry since " + stamp(record.issue_utc) + ". Refresh for updates.", "live-stale");
+      else if (expired) add(card, "p", "Forecast expired. Refresh for updates.", "live-stale");
+      const board = add(card, "div", undefined, "live-board");
+      const observed = add(board, "div");
+      add(observed, "h3", "VIDP at issue · " + stamp(record.issue_utc));
+      add(observed, "p", "Observed visibility");
+      add(observed, "strong", visibility);
+      const forecast = add(board, "div");
+      add(forecast, "h3", "Target +2 h · " + stamp(record.target_utc));
+      add(forecast, "p", "Chance of visibility below 500 m");
+      if (d.released) {
+        if (expired || stale) {
+          add(forecast, "strong", "Expired");
+        } else {
+          add(forecast, "strong", d.probability < 0.001 ? "<0.1%" : percent(d.probability));
+          add(forecast, "p", (d.alert === 1 ? "Low visibility alert" : "No alert") + " · fixed cutoff 34.9%");
+        }
+        const rules = traces.filter(t => t.decision === "Allow" && t.action !== "EvaluateModel")
+          .flatMap(t => t.determining_rules);
+        add(card, "p", "Cedar released the forecast · " + rules.join(" and "));
+      } else {
+        add(forecast, "strong", "Withheld", "live-stale");
+        add(card, "p", d.reason);
+        const denied = traces.filter(t => t.decision === "Deny").flatMap(t => t.determining_rules);
+        if (d.withheld_by === "pipeline") add(card, "p", "Pipeline stopped before Cedar evaluation.");
+        else if (denied.length) add(card, "p", "Cedar · Denied by " + [...new Set(denied)].join(", "));
+        else if (d.withheld_by === "model") add(card, "p", "Model score unavailable.");
+        else if (traces.some(t => t.decision === "Deny")) add(card, "p", "Cedar denied release.");
+        if (!last) add(card, "p", "No previous release.");
+        else add(card, "p", "Last released issue · " + stamp(last.issue_utc));
+      }
+      add(card, "p", (stale ? "Stale data" : expired ? "Past target" : "Within forecast window") + " · retrieved " + stamp(record.source.retrieved_utc) + " · " + resultText(record));
+      if (!stale) setTimeout(refresh, (expired ? issue + STALE_AFTER + 1 : target) - now);
     }
-    const source = record.source;
-    add(card, "p", "Latest source report " + (source.latest_report_utc ? stamp(source.latest_report_utc) : "unavailable") +
-      " · retrieved " + stamp(source.retrieved_utc) + ".");
-    add(card, "p", resultText(record) + ".");
+    refresh();
+    document.addEventListener("visibilitychange", refresh);
   }
 
   function trend(recent) {
@@ -185,7 +220,7 @@
     }
     // Retries can append an older issue, so sort only after checking the append-order chain.
     const issues = [...ledger.records].sort((a, b) => Date.parse(a.issue_utc) - Date.parse(b.issue_utc));
-    latest(card, issues.at(-1), Date.now());
+    latest(card, issues);
     const recent = issues.slice(-RECENT_ISSUES);
     summary(issues, recent);
     rows(el("ledger-rows"), recent);

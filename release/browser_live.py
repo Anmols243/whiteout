@@ -108,7 +108,8 @@ def test_live_panel_keeps_newest_issue_first_after_a_late_append(browser, site):
     try:
         page.clock.set_fixed_time(FIXTURE_NOW)
         page.goto(url)
-        expect(page.locator("#today-latest h3")).to_contain_text(stamp)
+        expect(page.locator("#today-latest h3").first).to_contain_text(stamp)
+        page.locator("#today summary").click()
         expect(page.locator("#ledger-rows tr").first.get_by_role("rowheader")).to_have_text(stamp)
         trend = page.locator("#ledger-trend")
         expect(trend).to_have_accessible_name(
@@ -153,13 +154,21 @@ def test_live_panel_state(browser, site, fixture, width):
         expect(stats.locator("dd")).to_have_text(expected[state])
         expect(stats.locator("svg circle")).to_have_count(2 if state == "released" else 1)
         expect(stats.locator("svg line")).to_have_count(0)
+        expect(rows.first).to_be_hidden()
+        page.locator("#today summary").click()
+        expect(rows.first).to_be_visible()
         expect(rows).to_have_count(3 if state != "stale" else 2)
         expect(page.locator("#ledger-rows")).to_contain_text("False alert")
         expect(page.locator("#ledger-rows")).to_contain_text("Withheld, low visibility observed")
     else:
         expect(stats).to_be_hidden()
         expect(page.locator("#ledger-wrap")).to_be_hidden()
+    if state == "released":
+        for value in ("600 m", "32.5%", "34.9%", "No alert", "04:30 IST", "06:30 IST",
+                      "ValidatedRelease", "EligibleIssue"):
+            assert value in card.inner_text()
     if state == "withheld":
+        expect(card).to_contain_text("17 Dec, 23:30 IST")
         expect(card).not_to_contain_text("%")
     width_px = page.evaluate("document.documentElement.scrollWidth")
     assert width_px <= width, "panel causes horizontal overflow"
@@ -168,3 +177,39 @@ def test_live_panel_state(browser, site, fixture, width):
     page.locator("#today").screenshot(path=str(shots / f"today-{state}-{width}.png"))
     assert not errors
     page.close()
+
+
+def test_open_tab_expires_at_target_then_goes_stale(browser, site):
+    url, ledger, fixtures = site
+    shutil.copyfile(fixtures / "released.json", ledger)
+    page = browser.new_page()
+    try:
+        page.clock.install(time=FIXTURE_NOW)
+        page.goto(url)
+        card = page.locator("#today-latest")
+        expect(card).to_contain_text("32.5%")
+        page.clock.fast_forward("01:15:00")
+        expect(card).to_have_attribute("data-state", "expired")
+        expect(card).not_to_contain_text("%")
+        page.clock.fast_forward("00:31:00")
+        expect(card).to_have_attribute("data-state", "stale")
+        expect(card).not_to_contain_text("%")
+    finally:
+        page.close()
+
+
+def test_failed_source_is_not_a_cedar_denial(browser, site):
+    url, ledger, fixtures = site
+    shutil.copyfile(fixtures / "pipeline.json", ledger)
+    page = browser.new_page()
+    try:
+        page.clock.set_fixed_time(FIXTURE_NOW)
+        page.goto(url)
+        card = page.locator("#today-latest")
+        expect(card).to_have_attribute("data-state", "withheld")
+        text = card.inner_text()
+        for value in ("Pipeline", "Chance of visibility below 500 m", "Unavailable", "No previous release", "2 h"):
+            assert value in text
+        assert "Denied" not in text and "%" not in text
+    finally:
+        page.close()

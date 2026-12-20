@@ -38,6 +38,9 @@ async function build() {
   write("stale", history);                                        // newest entry 2 days old
   const released = (await run(history, today, { frozen, fetchText: source(fog(today)), nowMs: today + 40 * 60000 })).ledger;
   write("released", released);
+  write("pipeline", (await run(null, today, {
+    frozen, fetchText: async () => { throw new Error("offline"); }, nowMs: today + 40 * 60000,
+  })).ledger);
   const older = today - HOUR;
   const delayed = (await run(released, older, {
     frozen, fetchText: source(fog(older)), nowMs: today + 25 * 60000,

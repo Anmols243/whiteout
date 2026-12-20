@@ -65,9 +65,8 @@ footer a { display: inline-block }
 @media (max-width: 760px) {
   .what-if-board { grid-template-columns: minmax(0, 1fr); gap: .8rem }
 }
-#today { margin: 2.2rem 0 }
-#today h2 { margin-bottom: .4rem }
-.live-note { max-width: 70ch; margin-bottom: .9rem }
+#today { margin: 1.4rem 0 2rem }
+#today-heading { font: 700 clamp(2rem, 5vw, 3.6rem)/1.1 var(--font-display); text-wrap: balance }
 #ledger-stats:not([hidden]) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 15rem;
@@ -102,13 +101,20 @@ footer a { display: inline-block }
     gap: .65rem;
   }
 }
-.live-card { border: 1px solid var(--line); border-radius: 8px; padding: 1rem; background: var(--surface) }
-.live-card h3 { margin: 0 0 .45rem; font-size: 1rem }
-.live-card p + p { margin-top: .35rem }
-.live-card .live-main { color: var(--ink); font-size: 1.05rem }
-.live-card[data-state="withheld"], .live-card[data-state="stale"] { border-color: var(--amber) }
-.live-stale { color: var(--amber) }
-#ledger-wrap { margin-top: 1rem }
+.live-card { padding: 1rem 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
+.live-card h3 { font: 700 1rem/1.35 var(--font-ui); color: var(--mist) }
+.live-board { display: grid; grid-template-columns: 2fr 3fr; gap: 1rem; padding-bottom: 1rem }
+.live-board strong { display: block; margin: .25rem 0; font: 700 clamp(1.75rem, 4vw, 3rem)/1.1 var(--font-display) }
+.live-board > div + div strong { color: var(--sea) }
+.live-board p { color: var(--ink) }
+.live-card .live-stale, .live-board > div + div strong.live-stale { color: var(--amber) }
+.live-card > .live-stale { margin-bottom: .75rem }
+#ledger-wrap summary { cursor: pointer; padding: .75rem 0; color: var(--sea); font-weight: 700 }
+#ledger-wrap summary:hover { text-decoration: underline }
+@media (max-width: 44rem) {
+  #today-heading { font-size: 1.65rem }
+  .live-board { grid-template-columns: 1fr }
+}
 .live-flag { color: var(--amber) }
 @media (max-width: 760px) {
   #today table { display: block; white-space: normal }
