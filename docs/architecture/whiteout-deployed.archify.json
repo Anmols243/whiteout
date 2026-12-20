@@ -1,0 +1,425 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Whiteout live ledger and historical replay",
+    "locale": "en",
+    "output": "docs/architecture/whiteout-deployed.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Anmols243/whiteout.git",
+      "revision": "6f839cb3275ff1aa66e3554ff1b76e3b9e409178"
+    }
+  },
+  "components": [
+    {
+      "id": "vidp",
+      "type": "external",
+      "label": "VIDP observations",
+      "sublabel": "IEM METAR archive",
+      "pos": [
+        40,
+        150
+      ],
+      "size": [
+        165,
+        64
+      ],
+      "sources": [
+        {
+          "path": "live/core.cjs",
+          "line": 18,
+          "end_line": 20
+        },
+        {
+          "path": "live/core.cjs",
+          "line": 29,
+          "end_line": 45
+        }
+      ]
+    },
+    {
+      "id": "schedule",
+      "type": "messagebus",
+      "label": "EventBridge Scheduler",
+      "sublabel": "Hourly at :40 UTC",
+      "pos": [
+        300,
+        40
+      ],
+      "size": [
+        175,
+        64
+      ],
+      "sources": [
+        {
+          "path": "live/template.yaml",
+          "line": 96,
+          "end_line": 104
+        }
+      ]
+    },
+    {
+      "id": "lambda",
+      "type": "backend",
+      "label": "AWS Lambda",
+      "sublabel": "Fetch, parse and verify",
+      "pos": [
+        300,
+        150
+      ],
+      "size": [
+        175,
+        64
+      ],
+      "sources": [
+        {
+          "path": "live/handler.cjs",
+          "line": 13,
+          "end_line": 46
+        },
+        {
+          "path": "live/core.cjs",
+          "line": 183,
+          "end_line": 221
+        },
+        {
+          "path": "live/core.cjs",
+          "line": 151,
+          "end_line": 174
+        }
+      ]
+    },
+    {
+      "id": "model",
+      "type": "backend",
+      "label": "Frozen model",
+      "sublabel": "Inference inside Lambda",
+      "pos": [
+        570,
+        150
+      ],
+      "size": [
+        175,
+        64
+      ],
+      "sources": [
+        {
+          "path": "live/core.cjs",
+          "line": 74,
+          "end_line": 86
+        },
+        {
+          "path": "live/frozen.cjs",
+          "line": 30,
+          "end_line": 50
+        }
+      ]
+    },
+    {
+      "id": "cedar",
+      "type": "security",
+      "label": "Cedar gate",
+      "sublabel": "Release or withhold",
+      "pos": [
+        840,
+        150
+      ],
+      "size": [
+        175,
+        64
+      ],
+      "sources": [
+        {
+          "path": "live/core.cjs",
+          "line": 84,
+          "end_line": 108
+        },
+        {
+          "path": "live/frozen.cjs",
+          "line": 42,
+          "end_line": 50
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "type": "database",
+      "label": "Amazon S3",
+      "sublabel": "Hash-chained ledger",
+      "pos": [
+        840,
+        300
+      ],
+      "size": [
+        175,
+        64
+      ],
+      "sources": [
+        {
+          "path": "live/core.cjs",
+          "line": 114,
+          "end_line": 141
+        },
+        {
+          "path": "live/store.cjs",
+          "line": 29,
+          "end_line": 61
+        },
+        {
+          "path": "live/template.yaml",
+          "line": 135,
+          "end_line": 137
+        }
+      ]
+    },
+    {
+      "id": "amplify",
+      "type": "cloud",
+      "label": "AWS Amplify Hosting",
+      "sublabel": "Same-origin ledger rewrite",
+      "pos": [
+        570,
+        300
+      ],
+      "size": [
+        175,
+        64
+      ],
+      "sources": [
+        {
+          "path": "docs/ops/RUNBOOK.md",
+          "line": 13,
+          "end_line": 15
+        }
+      ]
+    },
+    {
+      "id": "live",
+      "type": "frontend",
+      "label": "Whiteout live ledger",
+      "sublabel": "Check chain, list entries",
+      "pos": [
+        300,
+        300
+      ],
+      "size": [
+        175,
+        64
+      ],
+      "sources": [
+        {
+          "path": "web/live.js",
+          "line": 36,
+          "end_line": 53
+        },
+        {
+          "path": "web/live.js",
+          "line": 132,
+          "end_line": 160
+        },
+        {
+          "path": "web/live.js",
+          "line": 163,
+          "end_line": 194
+        }
+      ]
+    },
+    {
+      "id": "archive",
+      "type": "external",
+      "label": "Archived VIDP reports",
+      "sublabel": "Frozen winter snapshot",
+      "pos": [
+        40,
+        470
+      ],
+      "size": [
+        165,
+        64
+      ],
+      "sources": [
+        {
+          "path": "tools/reproduce.py",
+          "line": 45,
+          "end_line": 63
+        },
+        {
+          "path": "docs/data.md",
+          "line": 12,
+          "end_line": 18
+        }
+      ]
+    },
+    {
+      "id": "eval",
+      "type": "backend",
+      "label": "Offline evaluation",
+      "sublabel": "Frozen scorecard",
+      "pos": [
+        300,
+        470
+      ],
+      "size": [
+        175,
+        64
+      ],
+      "sources": [
+        {
+          "path": "tools/reproduce.py",
+          "line": 64,
+          "end_line": 90
+        },
+        {
+          "path": "reports/scorecard.md",
+          "line": 1,
+          "end_line": 17
+        },
+        {
+          "path": "reports/scorecard.md",
+          "line": 87,
+          "end_line": 92
+        }
+      ]
+    },
+    {
+      "id": "scenes",
+      "type": "database",
+      "label": "Curated replay assets",
+      "sublabel": "Four saved scenes",
+      "pos": [
+        570,
+        470
+      ],
+      "size": [
+        175,
+        64
+      ],
+      "sources": [
+        {
+          "path": "release/build.py",
+          "line": 34,
+          "end_line": 39
+        },
+        {
+          "path": "release/build.py",
+          "line": 176,
+          "end_line": 206
+        },
+        {
+          "path": "reports/scorecard.md",
+          "line": 87,
+          "end_line": 92
+        }
+      ]
+    },
+    {
+      "id": "replay",
+      "type": "frontend",
+      "label": "Whiteout replay",
+      "sublabel": "Cedar check, then reveal",
+      "pos": [
+        840,
+        470
+      ],
+      "size": [
+        175,
+        64
+      ],
+      "sources": [
+        {
+          "path": "release/overlay/saved-input.js",
+          "line": 1,
+          "end_line": 15
+        },
+        {
+          "path": "web/replay.js",
+          "line": 49,
+          "end_line": 79
+        },
+        {
+          "path": "web/replay.js",
+          "line": 92,
+          "end_line": 118
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "vidp",
+      "to": "lambda",
+      "label": "METAR reports",
+      "variant": "emphasis"
+    },
+    {
+      "from": "schedule",
+      "to": "lambda",
+      "label": "Scheduled time",
+      "variant": "dashed"
+    },
+    {
+      "from": "lambda",
+      "to": "model",
+      "label": "Issue features",
+      "variant": "emphasis"
+    },
+    {
+      "from": "model",
+      "to": "cedar",
+      "label": "Score context",
+      "variant": "emphasis"
+    },
+    {
+      "from": "cedar",
+      "to": "s3",
+      "label": "Lambda writes",
+      "variant": "security"
+    },
+    {
+      "from": "s3",
+      "to": "amplify",
+      "label": "Ledger JSON",
+      "variant": "emphasis"
+    },
+    {
+      "from": "amplify",
+      "to": "live",
+      "label": "HTTPS response",
+      "variant": "emphasis"
+    },
+    {
+      "from": "archive",
+      "to": "eval",
+      "label": "Winter METARs"
+    },
+    {
+      "from": "eval",
+      "to": "scenes",
+      "label": "Selected cases"
+    },
+    {
+      "from": "scenes",
+      "to": "replay",
+      "label": "Saved scores"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Live issuance and verification",
+      "items": [
+        "Lambda records released forecasts and abstentions. Later runs check the observation exactly two hours after issue.",
+        "The browser validates the issuance hash chain and shows entry-by-entry results and ledger counts."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Historical evaluation and replay",
+      "items": [
+        "Offline evaluation scores the frozen 2025–26 cohort against persistence. Live records are outside that cohort.",
+        "Amplify serves four saved scenes. Browser Cedar checks forecast display, and the outcome loads on reveal."
+      ]
+    }
+  ]
+}

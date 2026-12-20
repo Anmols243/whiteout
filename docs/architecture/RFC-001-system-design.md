@@ -1,6 +1,6 @@
 # RFC 001 · Hosted historical replay
 
-**Status** · Deployed on GitHub Pages. [Deployment record](../ops/RUNBOOK.md)
+This RFC records the GitHub Pages replay design. The current deployment is documented in the [Whiteout architecture diagram](whiteout-deployed.html) and [deployment runbook](../ops/RUNBOOK.md#aws-deployment-on-2026-12-20).
 
 ```mermaid
 flowchart LR

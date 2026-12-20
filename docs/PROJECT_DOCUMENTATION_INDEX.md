@@ -17,7 +17,8 @@ AWS Amplify Hosting serves the four-scene release and experimental hourly ledger
 | [Historical replay](planning/REPLAY.md) and [product context](../PRODUCT.md) | Private preview, controls, evidence and release boundaries |
 | [Roadmap](planning/ROADMAP.md) | Phases, hour budget and cuts |
 | [Test plan](planning/TEST_PLAN.md) | Planned verification |
-| [System design RFC](architecture/RFC-001-system-design.md) and [release data flow](architecture/whiteout-release.html) | Current browser and hosting architecture |
+| [Deployed architecture](architecture/whiteout-deployed.html) · [PNG](architecture/whiteout-deployed.png) · [SVG](architecture/whiteout-deployed.svg) · [Archify source](architecture/whiteout-deployed.archify.json) | Hourly ledger through Amplify, with a separate historical evaluation and replay path |
+| [System design RFC](architecture/RFC-001-system-design.md) and [release data flow](architecture/whiteout-release.html) | Earlier browser and hosting design |
 | [Threat model](architecture/THREAT_MODEL.md) | Planned controls and public asset boundaries |
 | [Stack ADR](adr/001-tech-stack-selection.md) and [ADR template](adr/000-template.md) | Decision and trade-offs |
 | [Runbook](ops/RUNBOOK.md) | Live deployment, verification and rollback procedure |

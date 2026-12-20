@@ -1,6 +1,10 @@
 # Preserve the validated Archify export byte for byte.
 docs/architecture/whiteout.html -text whitespace=-blank-at-eol
 docs/architecture/whiteout-release.html -text whitespace=-blank-at-eol
+docs/architecture/whiteout-deployed.html -text whitespace=-blank-at-eol
+docs/architecture/whiteout-deployed.archify.json -text
+docs/architecture/whiteout-deployed.svg -text whitespace=-blank-at-eol
+docs/architecture/whiteout-deployed.png binary
 # Pinned Motion runtime and notice, hashed byte for byte by release/build.py.
 web/motion.js -text
 release/vendor/Motion-LICENSE.txt -text

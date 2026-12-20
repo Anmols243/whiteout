@@ -11,7 +11,7 @@ The frozen 2025–26 evaluation showed **35.26% Brier skill** against calibrated
 The public reproduction command downloads the original IEM query, verifies the snapshot hash, and reruns the scorecard with the frozen model and comparison parameters. [Reproduce the evaluation](docs/data.md#reproduce-the-published-202526-evaluation)
 
 - [Project documentation index](docs/PROJECT_DOCUMENTATION_INDEX.md)
-- [Current system design](docs/architecture/RFC-001-system-design.md)
+- [Deployed architecture](docs/architecture/whiteout-deployed.html)
 - [Data and baseline reproduction notes](docs/data.md)
 - [Competition write-up](docs/submission.md)
 
@@ -64,6 +64,12 @@ Use the [public reproduction guide](docs/data.md#reproduce-the-published-202526-
 Cedar WASM runs `ReleaseModel` and `ShowForecast` in the browser before the interface displays a saved forecast. Both decisions must allow without diagnostic errors. On denial the interface gives the reason and leaves the probability blank. The sandbox lets visitors raise the minimum supporting sample count and see a separate policy decision. Hosted assets are publicly inspectable.
 
 AWS Amplify Hosting serves the replay. Amazon EventBridge Scheduler invokes AWS Lambda hourly at minute 40 UTC. Lambda applies the frozen model and Cedar release policy, then writes the result to the ledger in Amazon S3. Amplify proxies `/live/ledger.json` to that single public S3 object, and the browser checks the ledger's hash chain before displaying entries. [Deployment record](docs/ops/RUNBOOK.md#aws-deployment-on-2026-12-20)
+
+The historical evaluation uses archived VIDP observations. The replay uses four saved scenes from that work and applies Cedar in the browser before displaying a forecast. The hourly ledger is separate from both.
+
+![Whiteout architecture showing the live hourly ledger and the separate historical evaluation and saved replay](docs/architecture/whiteout-deployed.png)
+
+[Interactive diagram](docs/architecture/whiteout-deployed.html) · [SVG](docs/architecture/whiteout-deployed.svg) · [Archify source](docs/architecture/whiteout-deployed.archify.json)
 
 ## Evaluation
 
