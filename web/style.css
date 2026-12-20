@@ -6,10 +6,10 @@
 :root {
   color-scheme: dark;
   --night: #0b0c0e; --surface: #131418; --raise: #1d1f24; --tile: #1a1c21; --tile-edge: #050506;
-  --ink: #f3eee2; --mist: #b5b0a4; --line: #6b6a66; --faint: #26272c; --hatch: #3a3c43;
+  --ink: #f3eee2; --mist: #b5b0a4; --line: #848581; --faint: #26272c; --hatch: #3a3c43;
   --sea: #6fdcdb;      /* observed readings and model output only */
   --amber: #ffc46b;    /* the 500 m threshold only */
-  --danger: #ff6b5e;   /* actual readings below 500 m only */
+  --danger: #ff887b;   /* actual readings below 500 m only */
   --accent: #82e09a; --on-accent: #08130b;
   --fog: rgb(243 238 226 / .15);   /* ink, thinned: the ambient fog layer */
   --font-ui: "Barlow", "Segoe UI", system-ui, sans-serif;
@@ -22,6 +22,14 @@
   font-variant-numeric: tabular-nums;
   color: var(--ink);
   background: var(--night);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --night: #f1f5f6; --surface: #fcfdfe; --raise: #dde6e9; --tile: #e4ecee; --tile-edge: #a3b3ba;
+  --ink: #152a32; --mist: #43565f; --line: #63777f; --faint: #c8d3d7; --hatch: #a1b2b9;
+  --sea: #005d65; --amber: #714500; --danger: #a2251b;
+  --accent: #17613b; --on-accent: #fff;
+  --fog: rgb(101 133 147 / .08);
 }
 * { box-sizing: border-box }
 body, h1, h2, h3, p, ol, ul, dl, dd, figure { margin: 0; padding: 0 }
@@ -53,6 +61,17 @@ h2 { font: 700 1.25rem/1.2 var(--font-display); letter-spacing: .1em; text-trans
 .station b { color: var(--ink); font-family: var(--font-data); margin-right: .3rem }
 .clock { margin-left: auto; display: flex; align-items: flex-end; gap: .3rem; font: 700 clamp(2rem, 5vw, 3.4rem)/1 var(--font-data) }
 .clock small { font-size: .75rem; color: var(--mist); letter-spacing: .1em }
+#theme-toggle { text-transform: none; letter-spacing: 0; font-weight: 700; background: var(--surface) }
+#theme-toggle[aria-pressed="true"] { background: var(--ink); color: var(--night) }
+.theme-control { align-self: center; min-width: 4.5rem }
+.daylight-dial {
+  display: grid; width: 4.5rem; justify-items: center; border: 0;
+  padding: 0; cursor: grab; touch-action: none;
+  font-size: .78rem; letter-spacing: 0; text-transform: none; font-weight: 700;
+}
+.daylight-dial:active { cursor: grabbing }
+.daylight-dial canvas { display: block; width: 100%; aspect-ratio: 1; pointer-events: none }
+.daylight-dial:hover span { text-decoration: underline }
 .notice { flex-basis: 100%; font-size: .95rem; color: var(--mist) }
 .flap { display: inline-flex; perspective: 400px }
 .flap .word { display: inline-flex; perspective: 400px }
@@ -167,7 +186,7 @@ body[data-low="true"] #actual { color: var(--danger) }
 .gates { display: grid; gap: .5rem; perspective: 600px }
 #policy { display: grid }
 #policy > div { display: flex; flex-wrap: wrap; gap: 0 .2rem; padding: .65rem 0; border-bottom: 1px solid var(--faint); font: .9rem var(--font-data); text-transform: uppercase; letter-spacing: .04em; overflow-wrap: anywhere; transform-origin: 50% 50% }
-#policy .sep { color: var(--line) }
+#policy .sep { color: var(--mist) }
 #policy .gate-head { color: var(--mist); font-size: .75rem }
 #policy .gate[data-decision="allow"] span:nth-child(3) { color: var(--accent); font-weight: 700 }
 #policy .gate[data-decision="deny"] span:nth-child(3) { background: var(--ink); color: var(--night); font-weight: 700; padding: 0 .3rem }
@@ -236,8 +255,8 @@ footer { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--line)
 .taxi-copy { position: absolute; left: clamp(1rem, 4vw, 3rem); top: 50%; transform: translateY(-50%); width: min(40%, 30rem); display: grid; gap: 1.2rem }
 .taxi-copy h2 { font-size: clamp(1.6rem, 3.4vw, 2.6rem); border: 0; padding: 0; letter-spacing: .04em; text-wrap: balance }
 .taxi-steps { display: grid; gap: .9rem }
-.taxi-steps li { opacity: .7; padding-left: .8rem; border-left: 2px solid var(--faint); transition: opacity 300ms var(--ease-out), border-color 300ms var(--ease-out) }
-.taxi-steps li.is-on { opacity: 1; border-color: var(--line) }
+.taxi-steps li { color: var(--mist); padding-left: .8rem; border-left: 2px solid var(--faint); transition: border-color 300ms var(--ease-out) }
+.taxi-steps li.is-on { color: var(--ink); border-color: var(--line) }
 .taxi-steps li.is-now { border-color: var(--accent) }
 .taxi-step { display: flex; gap: .7rem; align-items: baseline; font: 700 .85rem/1.2 var(--font-display); text-transform: uppercase; letter-spacing: .08em }
 .taxi-step span { font: 700 .85rem/1.2 var(--font-data); color: var(--mist) }
@@ -256,7 +275,7 @@ footer { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--line)
 @media (max-width: 1100px) {
   #instrument { grid-template-columns: minmax(0, 1fr) 320px; grid-template-areas: "scenes scenes" "chart decision" "why why" "gates gates" "controls controls" }
   .scenes { flex-direction: row; flex-wrap: wrap; align-items: stretch }
-  .scenes button { flex: 1 1 40%; border: 1px solid var(--faint) }
+  .scenes button { flex: 1 1 40%; border: 1px solid var(--line) }
 }
 @media (max-width: 760px) {
   .mast { align-items: center; gap: .55rem .7rem }

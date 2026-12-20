@@ -49,6 +49,68 @@ def browser():
         engine.close()
 
 
+@pytest.mark.parametrize("width, mount, system", [(1366, "/", "light"), (375, "/whiteout/", "dark")])
+def test_theme_opens_with_system_preference_and_remembers_override(browser, preview, width, mount, system):
+    page = browser.new_page(viewport={"width": width, "height": 860}, color_scheme=system)
+    try:
+        page.goto(preview + mount)
+        toggle = page.get_by_role("switch", name="Light theme")
+        expect(toggle).to_be_visible(timeout=2000)
+        expect(toggle).to_have_attribute("aria-checked", str(system == "light").lower())
+        expect(page.locator("html")).to_have_css("color-scheme", system)
+        chosen = "light" if system == "dark" else "dark"
+        toggle.press("Space")
+        expect(toggle).to_have_attribute("aria-checked", str(chosen == "light").lower())
+        expect(page.locator("html")).to_have_css("color-scheme", chosen)
+        page.reload()
+        expect(toggle).to_have_attribute("aria-checked", str(chosen == "light").lower())
+        expect(page.locator("html")).to_have_css("color-scheme", chosen)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    finally:
+        page.close()
+
+
+def test_saved_theme_is_applied_before_body_render(browser, preview):
+    page = browser.new_page(color_scheme="light", reduced_motion="reduce")
+    try:
+        page.add_init_script("""(() => {
+          new MutationObserver(() => {
+            if (!document.body) return;
+            window.themeWhenBodyAppeared ??= document.documentElement.dataset.theme ?? "unset";
+          }).observe(document, { childList: true, subtree: true });
+        })();""")
+        page.goto(preview + "/")
+        page.get_by_role("switch", name="Light theme").click(timeout=2000)
+        page.reload()
+        assert page.evaluate("themeWhenBodyAppeared") == "dark"
+        expect(page.locator("html")).to_have_css("color-scheme", "dark")
+    finally:
+        page.close()
+
+
+def test_daylight_dial_responds_to_drag_and_keyboard(browser, preview):
+    page = browser.new_page(color_scheme="dark", reduced_motion="reduce")
+    try:
+        page.goto(preview + "/")
+        dial = page.get_by_role("switch", name="Light theme")
+        expect(dial).to_be_visible(timeout=2000)
+        expect(dial).to_have_attribute("aria-checked", "false")
+        box = dial.bounding_box()
+        center_x = box["x"] + box["width"] / 2
+        y = box["y"] + box["height"] / 4
+        page.mouse.move(center_x - box["width"] / 4, y)
+        page.mouse.down()
+        page.mouse.move(center_x + box["width"] / 4, y, steps=6)
+        page.mouse.up()
+        expect(dial).to_have_attribute("aria-checked", "true")
+        expect(page.locator("html")).to_have_css("color-scheme", "light")
+        dial.press("Home")
+        expect(dial).to_have_attribute("aria-checked", "false")
+        expect(page.locator("html")).to_have_css("color-scheme", "dark")
+    finally:
+        page.close()
+
+
 @pytest.mark.parametrize("width", [1366, 375])
 def test_what_if_shows_cedar_decision_for_selected_archived_hour(browser, preview, width, tmp_path):
     page = browser.new_page(viewport={"width": width, "height": 860}, timezone_id="America/Chicago",
@@ -96,12 +158,13 @@ def test_what_if_never_displays_score_when_cedar_is_unavailable(browser, preview
     page = browser.new_page()
     try:
         page.route("**/cedar_wasm_bg.wasm", lambda route: route.abort())
-        page.goto(preview + "/")
+        page.goto(preview + "/", wait_until="domcontentloaded")
         picker = page.get_by_label("Archived issue hour")
         expect(picker).to_be_enabled()
         picker.select_option("2025-12-28T18:00:00Z")
         panel = page.locator("#what-if")
-        expect(panel.locator("#what-if-result")).to_have_text("Forecast withheld")
+        # The worker may take up to ten seconds to fail closed.
+        expect(panel.locator("#what-if-result")).to_have_text("Forecast withheld", timeout=15000)
         expect(panel).to_contain_text("Cedar authorization was unavailable")
         assert "%" not in panel.inner_text()
     finally:

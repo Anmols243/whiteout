@@ -91,7 +91,8 @@ def test_deterministic_replay_bundle(tmp_path):
     assert paths[0].read_bytes() == paths[1].read_bytes()
     with zipfile.ZipFile(paths[0]) as bundle:
         assert bundle.namelist() == sorted(ALLOWLIST)
-        assert len(bundle.namelist()) == 33
+        assert len(bundle.namelist()) == 35
+        assert "licenses/React-MIT.txt" in bundle.namelist()
         assert bundle.testzip() is None
         manifest = json.loads(bundle.read("manifest.json"))
         assert len(manifest["issues"]) == 4
